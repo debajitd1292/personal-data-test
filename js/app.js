@@ -253,8 +253,8 @@ function getDailyRecords(year){return getYearRecords(year).filter(r=>r.record_ty
 function getLeaveRecords(year,monthKey){return getYearRecords(year).filter(r=>r.record_type==="LEAVE_BALANCE" && r.month===monthKey);}
 function getAllowanceForCode(code){return SHIFT_ALLOWANCE[code] || 0;}
 function allowanceForCycle(year,month){
-  const end=new Date(year,month,20);
-  const start=new Date(year,month-1,21);
+  const end=new Date(year,month-1,20);
+  const start=new Date(year,month-2,21);
   let amount=0,count=0,missing=[];
   for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
     const y=d.getFullYear(),date=isoDateLocal(y,d.getMonth()+1,d.getDate());
