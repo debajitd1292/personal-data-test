@@ -30,7 +30,7 @@
 
       <section class="toolbar">
         <div><label for="fy-select">Financial year</label><select id="fy-select"></select></div>
-        <div class="status-chip"><span class="dot"></span> Read-only prototype</div>
+        <div class="status-chip"><span class="dot"></span> R2 connected · read-only</div>
       </section>
 
       <nav class="tabs" aria-label="Pay slip sections">
@@ -44,12 +44,12 @@
       <section class="panel active" id="panel-salary">
         <div class="section-heading"><div><h2>Monthly salary</h2><p>April to March · Calculations use effective-dated rates.</p></div><span class="muted-tag">FY view</span></div>
         <div class="metric-grid">
-          <article class="metric"><span>Annual gross</span><strong>—</strong><small>Awaiting verified monthly inputs</small></article>
-          <article class="metric"><span>Annual deductions</span><strong>—</strong><small>Calculated from salary inputs</small></article>
-          <article class="metric"><span>Annual net pay</span><strong>—</strong><small>Gross less deductions</small></article>
+          <article class="metric"><span>Annual gross</span><strong id="annual-gross">—</strong><small>From imported payroll summary</small></article>
+          <article class="metric"><span>Annual deductions</span><strong id="annual-deductions">—</strong><small>From imported payroll summary</small></article>
+          <article class="metric"><span>Annual net pay</span><strong id="annual-net">—</strong><small>From imported payroll summary</small></article>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Month</th><th>Basic</th><th>DA rate</th><th>DA</th><th>CA allowance</th><th>Shift allowance</th><th>EPF</th><th>VPF</th><th>HPL deduction</th><th>Net pay</th></tr></thead><tbody id="salary-rows"><tr><td colspan="10" class="empty">No salary inputs loaded. Add verified monthly inputs before displaying salary figures.</td></tr></tbody></table></div>
-        <p class="footnote">The earlier Excel values were illustrative. No salary amount has been imported into this prototype.</p>
+        <p class="footnote" id="salary-data-status" aria-live="polite">Connecting to private R2 salary records…</p>
       </section>
 
       <section class="panel" id="panel-benefits">

@@ -1,5 +1,5 @@
 const FY_LIST = ["2025-26", "2024-25", "2023-24", "2022-23", "2021-22", "2020-21", "2019-20", "2018-19", "2017-18", "2016-17", "2015-16", "2014-15", "2013-14"];
-const MONTHS = ["April","May","June","July","August","September","October","November","December","January","February","March"];
+const API_BASE = "https://personal-data-api.debajit-das.workers.dev";
 
 function parseCSV(text) {
   const rows = [];
@@ -8,20 +8,19 @@ function parseCSV(text) {
     const ch=text[i], next=text[i+1];
     if (ch === '"' && quoted && next === '"') { field += '"'; i++; }
     else if (ch === '"') quoted = !quoted;
-    else if (ch === ',' && !quoted) { row.push(field.trim()); field=""; }
+    else if (ch === ',' && !quoted) { row.push(field); field=""; }
     else if ((ch === '\n' || ch === '\r') && !quoted) {
       if (ch === '\r' && next === '\n') i++;
-      row.push(field.trim()); field="";
+      row.push(field); field="";
       if (row.some(v=>v!=="")) rows.push(row);
       row=[];
     } else field += ch;
   }
-  if (field.length || row.length) { row.push(field.trim()); rows.push(row); }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
   if (!rows.length) return [];
   const headers = rows.shift().map(h=>h.replace(/^\uFEFF/,"").trim());
-  return rows.map(values => Object.fromEntries(headers.map((h,i)=>[h, values[i] ?? ""])));
+  return rows.map(values => Object.fromEntries(headers.map((h,i)=>[h, (values[i] ?? "").trim()])));
 }
-
 function parseDate(value) {
   const [dd,mm,yyyy] = String(value).split("-").map(Number);
   if (!dd || !mm || !yyyy) return null;
@@ -30,11 +29,9 @@ function parseDate(value) {
 }
 function latestEffectiveRate(records, component, date) {
   const target = date instanceof Date ? date : new Date(date);
-  const candidates = records
-    .filter(r => (r.Component || "").trim().toUpperCase() === component.toUpperCase())
+  const candidates = records.filter(r => (r.Component || "").trim().toUpperCase() === component.toUpperCase())
     .map(r => ({...r, _date: parseDate(r.Effective_From)}))
-    .filter(r => r._date && r._date <= target)
-    .sort((a,b)=>a._date-b._date);
+    .filter(r => r._date && r._date <= target).sort((a,b)=>a._date-b._date);
   return candidates.length ? {rate:Number(candidates[candidates.length-1].Rate), effectiveFrom:candidates[candidates.length-1].Effective_From} : null;
 }
 function latestDA(records, date) {
@@ -70,9 +67,16 @@ function calculateSalaryMonth(input, rates, date) {
   const hpl = calculateHPL(basic, Number(input.HPL_Days||0), date.getFullYear(), date.getMonth());
   return {basic, daRate:daRate?.rate ?? null, da, ca, ne, shift:Number(input.Shift_Allowance||0), epf, vpf, hpl, missing};
 }
-async function loadCSV(path) {
+async function loadLocalCSV(path) {
   try { const response=await fetch(path,{cache:"no-store"}); if(!response.ok) throw new Error(`${response.status} ${response.statusText}`); return parseCSV(await response.text()); }
   catch(error) { console.warn("Could not load",path,error); return []; }
+}
+async function loadR2CSV(file) {
+  const response = await fetch(`${API_BASE}/api/files/read?file=${encodeURIComponent(file)}`, {
+    method: "GET", credentials: "include", cache: "no-store"
+  });
+  if (!response.ok) throw new Error(`R2 ${file}: HTTP ${response.status}`);
+  return parseCSV(await response.text());
 }
 function renderRateSummary(da, allowances, deductions) {
   const items = [
@@ -85,7 +89,55 @@ function renderRateSummary(da, allowances, deductions) {
     : '<div class="empty">No configuration CSV records found.</div>';
 }
 function escapeHTML(value) { return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-
+function money(value) {
+  const n=Number(value);
+  return value === "" || value == null || !Number.isFinite(n) ? "—" :
+    "₹" + n.toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+function monthLabel(iso) {
+  const [year,month]=iso.split("-").map(Number);
+  return new Date(year,month-1,1).toLocaleString("en-IN",{month:"short",year:"2-digit"});
+}
+function indexComponents(rows, month) {
+  const result={};
+  for (const row of rows.filter(r=>r.month===month)) result[row.component]=row.amount;
+  return result;
+}
+function renderSalary(earnings, deductions, summary, fy) {
+  const salaryRows=document.querySelector("#salary-rows");
+  const months=[...new Set(summary.filter(r=>r.financial_year===fy).map(r=>r.month))].sort();
+  if (!months.length) {
+    salaryRows.innerHTML='<tr><td colspan="10" class="empty">No payroll summary records found for this financial year.</td></tr>';
+    return;
+  }
+  const summaries=summary.filter(r=>r.financial_year===fy);
+  const total=key=>summaries.reduce((sum,r)=>sum+(Number(r[key])||0),0);
+  document.querySelector("#annual-gross").textContent=money(total("gross_pay"));
+  document.querySelector("#annual-deductions").textContent=money(total("total_deduction"));
+  document.querySelector("#annual-net").textContent=money(total("net_pay"));
+  salaryRows.innerHTML=months.map(month=>{
+    const e=indexComponents(earnings,month), d=indexComponents(deductions,month);
+    const s=summaries.find(r=>r.month===month)||{};
+    const rate=(name)=> {
+      const amount=Number(e[name]||0), basic=Number(e["Basic"]||0);
+      return basic ? `${(amount/basic*100).toFixed(1)}%` : "—";
+    };
+    return `<tr>
+      <td>${escapeHTML(monthLabel(month))}</td>
+      <td>${money(e["Basic"])}</td>
+      <td>${rate("DA")}</td>
+      <td>${money(e["DA"])}</td>
+      <td>${money(e["CA Allowance"])}</td>
+      <td>${money(e["Shift Allowance"])}</td>
+      <td>${money(d["EPF"])}</td>
+      <td>${money(d["VPF"])}</td>
+      <td>${money(d["HPL Deduction Current"])}</td>
+      <td>${money(s.net_pay)}</td>
+    </tr>`;
+  }).join("");
+  document.querySelector("#salary-data-status").textContent =
+    `Loaded ${months.length} monthly payroll records from private R2 storage for FY ${fy}. Figures are source records, not recalculated estimates.`;
+}
 async function init() {
   const fySelect=document.querySelector("#fy-select");
   FY_LIST.forEach(fy=>{const option=document.createElement("option");option.value=fy;option.textContent=`FY ${fy}`;fySelect.append(option);});
@@ -95,15 +147,31 @@ async function init() {
     document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===`panel-${button.dataset.tab}`));
   }));
   const [da,allowances,deductions] = await Promise.all([
-    loadCSV("data/configuration/da_rate.csv"),
-    loadCSV("data/configuration/allowance_rates.csv"),
-    loadCSV("data/configuration/deduction_rates.csv")
+    loadLocalCSV("data/configuration/da_rate.csv"),
+    loadLocalCSV("data/configuration/allowance_rates.csv"),
+    loadLocalCSV("data/configuration/deduction_rates.csv")
   ]);
   renderRateSummary(da,allowances,deductions);
   const sampleDate = new Date(2026,0,1);
-  const modeRows = await loadCSV("data/configuration/accommodation.csv");
+  const modeRows = await loadLocalCSV("data/configuration/accommodation.csv");
   const mode = modeRows.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=sampleDate;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From)).at(-1);
   if(mode) document.querySelector("#accommodation-mode").textContent=mode.Mode;
-  // Salary rows intentionally remain empty until verified monthly input data is supplied.
+
+  const status=document.querySelector("#salary-data-status");
+  try {
+    status.textContent="Authenticating and loading private salary records…";
+    const [earnings,deductionsData,payroll] = await Promise.all([
+      loadR2CSV("monthly_earnings"),
+      loadR2CSV("monthly_deductions"),
+      loadR2CSV("monthly_payroll_summary")
+    ]);
+    window.__salaryR2Data={earnings,deductions:deductionsData,payroll};
+    renderSalary(earnings,deductionsData,payroll,fySelect.value);
+    fySelect.addEventListener("change",()=>renderSalary(earnings,deductionsData,payroll,fySelect.value));
+  } catch(error) {
+    console.error("Private R2 salary loading failed:",error);
+    status.textContent=`Could not load private salary records: ${error.message}. Complete Cloudflare Access login and refresh.`;
+    document.querySelector("#salary-rows").innerHTML='<tr><td colspan="10" class="empty">Private salary data is unavailable. Check Cloudflare Access authentication and API connectivity.</td></tr>';
+  }
 }
 document.addEventListener("DOMContentLoaded",init);
