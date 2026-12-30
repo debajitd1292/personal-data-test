@@ -13,7 +13,7 @@
       <div class="brand"><span class="brand-mark">PD</span><div><strong>Personal Data</strong><small>Private records</small></div></div>
       <div class="nav-label">WORKSPACE</div>
       <a class="nav-item active" href="#payslips">▤ <span>Pay Slips</span></a>
-      <a class="nav-item disabled" href="#" aria-disabled="true">▦ <span>Attendance</span><em>Later</em></a>
+      <a class="nav-item" href="#panel-attendance" data-tab-nav="attendance">▦ <span>Attendance</span></a>
       <div class="sidebar-note">Prototype · Salary data not included</div>
     </aside>
 
@@ -35,6 +35,7 @@
 
       <nav class="tabs" aria-label="Pay slip sections">
         <button class="tab active" data-tab="salary">Salary</button>
+        <button class="tab" data-tab="attendance">Attendance</button>
         <button class="tab" data-tab="benefits">Benefits</button>
         <button class="tab" data-tab="tax">Tax</button>
         <button class="tab" data-tab="accommodation">Accommodation &amp; Lease</button>
@@ -50,6 +51,32 @@
         </div>
         <div class="table-wrap"><table><thead><tr><th>Month</th><th>Basic</th><th>DA rate</th><th>DA</th><th>CA allowance</th><th>Shift allowance</th><th>EPF</th><th>VPF</th><th>HPL deduction</th><th>Net pay</th></tr></thead><tbody id="salary-rows"><tr><td colspan="10" class="empty">No salary inputs loaded. Add verified monthly inputs before displaying salary figures.</td></tr></tbody></table></div>
         <p class="footnote" id="salary-data-status" aria-live="polite">Connecting to private R2 salary records…</p><p class="footnote">Shift Allowance currently comes from the monthly salary record. Once Attendance is implemented, its calculated amount will be used by default, with a manual override option.</p>
+      </section>
+
+
+      <section class="panel" id="panel-attendance">
+        <div class="section-heading">
+          <div><h2>Attendance &amp; leave</h2><p>Calendar-month attendance · shift allowance calculated from 21st to 20th.</p></div>
+          <span class="muted-tag" id="attendance-status">Loading private records…</span>
+        </div>
+        <div class="attendance-controls">
+          <div><label for="attendance-year">Calendar year</label><select id="attendance-year"><option value="2026">2026</option><option value="2025">2025</option><option value="2024">2024</option></select></div>
+          <div><label for="attendance-month">Month</label><select id="attendance-month"></select></div>
+        </div>
+        <div class="shift-legend">
+          <span><i class="shift-dot shift-A"></i>A Shift</span><span><i class="shift-dot shift-B"></i>B Shift</span><span><i class="shift-dot shift-C"></i>C Shift</span><span><i class="shift-dot shift-leave"></i>Leave</span><span><i class="shift-dot shift-other"></i>Other</span>
+        </div>
+        <div class="attendance-calendar" id="attendance-calendar"><div class="empty">Loading attendance calendar…</div></div>
+        <div class="metric-grid attendance-metrics">
+          <article class="metric"><span>Shift allowance</span><strong id="attendance-allowance">—</strong><small id="allowance-cycle-label">21st previous month – 20th selected month</small></article>
+          <article class="metric"><span>Allowance-eligible shifts</span><strong id="allowance-shift-count">—</strong><small>A, B, C and supported double shifts</small></article>
+          <article class="metric"><span>Leave days recorded</span><strong id="attendance-leave-count">—</strong><small>Selected calendar month</small></article>
+        </div>
+        <div class="section-heading subheading"><div><h2>Monthly shift summary</h2><p>Calendar-month counts; allowance period is shown separately above.</p></div></div>
+        <div class="table-wrap"><table class="attendance-summary-table"><thead><tr><th>Code</th><th>Description</th><th>Days</th><th>Allowance / day</th><th>Allowance</th></tr></thead><tbody id="attendance-shift-summary"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>Leave balance</h2><p>Monthly balances from your annual leave ledger; consumption is counted from daily schedule codes.</p></div></div>
+        <div class="table-wrap"><table class="attendance-summary-table"><thead><tr><th>Leave</th><th>Opening</th><th>Generated</th><th>Lapsed</th><th>Consumed</th><th>Closing</th><th>Check</th></tr></thead><tbody id="attendance-leave-summary"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div>
+        <p class="footnote" id="attendance-validation"></p>
       </section>
 
       <section class="panel" id="panel-benefits">
