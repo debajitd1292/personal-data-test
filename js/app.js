@@ -237,6 +237,7 @@ const LEAVE_CODES = ["CL","EL","HPL","COL","SCL","CO","RH"];
 const LEAVE_NAMES = {CL:"Casual Leave",EL:"Earned Leave",HPL:"Half Pay Leave",COL:"Commuted Leave",SCL:"Special Casual Leave",CO:"Compensatory Off",RH:"Restricted Holiday"};
 let attendanceByYear = {};
 function isoDateLocal(year,month,day){return `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;}
+function normalizeAttendanceCode(code){ return String(code||"").trim().toUpperCase()==="C.OFF" ? "CO" : String(code||"").trim().toUpperCase(); }
 function attendanceCodeClass(code){
   if(["A","AB","AC"].includes(code)) return "shift-A";
   if(["B","BC"].includes(code)) return "shift-B";
@@ -262,7 +263,7 @@ function allowanceForCycle(year,month){
     if(!attendanceByYear[y]){missing.push(y);continue;}
     const record=rows.find(r=>r.date===date);
     if(!record) continue;
-    const value=getAllowanceForCode((record.attendance_code||"").toUpperCase());
+    const value=getAllowanceForCode(normalizeAttendanceCode(record.attendance_code));
     if(value){amount+=value;count++;}
   }
   return {amount,count,missing:[...new Set(missing)]};
@@ -270,7 +271,7 @@ function allowanceForCycle(year,month){
 function renderAttendance(year,month){
   const monthKey=`${year}-${String(month).padStart(2,"0")}`;
   const daily=getDailyRecords(year).filter(r=>r.month===monthKey);
-  const byDate=new Map(daily.map(r=>[r.date,(r.attendance_code||"").toUpperCase()]));
+  const byDate=new Map(daily.map(r=>[r.date,normalizeAttendanceCode(r.attendance_code)]));
   const first=new Date(year,month-1,1),days=new Date(year,month,0).getDate();
   const offset=(first.getDay()+6)%7;
   const weekdays=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
