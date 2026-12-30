@@ -49,7 +49,7 @@
           <article class="metric"><span>Annual net pay</span><strong id="annual-net">—</strong><small>From imported payroll summary</small></article>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Month</th><th>Basic</th><th>DA rate</th><th>DA</th><th>CA allowance</th><th>Shift allowance</th><th>EPF</th><th>VPF</th><th>HPL deduction</th><th>Net pay</th></tr></thead><tbody id="salary-rows"><tr><td colspan="10" class="empty">No salary inputs loaded. Add verified monthly inputs before displaying salary figures.</td></tr></tbody></table></div>
-        <p class="footnote" id="salary-data-status" aria-live="polite">Connecting to private R2 salary records…</p>
+        <p class="footnote" id="salary-data-status" aria-live="polite">Connecting to private R2 salary records…</p><p class="footnote">Shift Allowance currently comes from the monthly salary record. Once Attendance is implemented, its calculated amount will be used by default, with a manual override option.</p>
       </section>
 
       <section class="panel" id="panel-benefits">
@@ -60,8 +60,8 @@
         </div>
         <div class="section-heading subheading"><div><h2>Monthly claims</h2><p>Claim type and amount by payroll month.</p></div></div>
         <div class="table-wrap"><table><thead><tr><th>Month</th><th>Claim type</th><th>Amount</th></tr></thead><tbody id="monthly-claims-rows"><tr><td colspan="3" class="empty">Loading monthly claims…</td></tr></tbody></table></div>
-        <div class="section-heading subheading"><div><h2>Claim register</h2><p>Source-row detail from the workbook conversion.</p></div></div>
-        <div class="table-wrap"><table><thead><tr><th>Source row</th><th>Claim type</th><th>Amount</th><th>Source formula</th></tr></thead><tbody id="claim-register-rows"><tr><td colspan="4" class="empty">Loading claim register…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>Claim register</h2><p>Claim type and recorded amount.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Claim type</th><th>Amount</th></tr></thead><tbody id="claim-register-rows"><tr><td colspan="2" class="empty">Loading claim register…</td></tr></tbody></table></div>
         <p class="footnote">The section classification is reproduced from the source CSV; it is not an independent tax determination. Blank source amounts remain blank and are not treated as zero.</p>
       </section>
 
@@ -71,13 +71,13 @@
           <article class="info-card"><h3>Old tax regime</h3><p class="large-dash">—</p><small>Loading source values…</small></article>
           <article class="info-card"><h3>New tax regime</h3><p class="large-dash">—</p><small>Loading source values…</small></article>
         </div>
-        <div class="section-heading subheading"><div><h2>Old regime – source details</h2><p>Values and source references retained from workbook conversion.</p></div></div>
-        <div class="table-wrap"><table><thead><tr><th>Particular</th><th>Amount</th><th>Source cell</th></tr></thead><tbody id="tax-old-rows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table></div>
-        <div class="section-heading subheading"><div><h2>New regime – source details</h2><p>Values and source references retained from workbook conversion.</p></div></div>
-        <div class="table-wrap"><table><thead><tr><th>Particular</th><th>Amount</th><th>Source cell</th></tr></thead><tbody id="tax-new-rows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>Old regime – source details</h2><p>Historical values grouped by tax regime.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Particular</th><th>Amount</th></tr></thead><tbody id="tax-old-rows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>New regime – source details</h2><p>Values and historical values from workbook conversion.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Particular</th><th>Amount</th></tr></thead><tbody id="tax-new-rows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table></div>
         <div class="section-heading subheading"><div><h2>Supporting inputs</h2><p>Other income, deductions and source values.</p></div></div>
-        <div class="table-wrap"><table><thead><tr><th>Particular</th><th>Amount</th><th>Source cell</th></tr></thead><tbody id="tax-support-rows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table></div>
-        <p class="footnote">These are historical workbook source values, not a fresh tax computation. Blank amounts remain blank. The source formula and cell are retained for audit context. TDS and advance-tax reconciliation will be implemented separately after verifying their complete source data.</p>
+        <div class="table-wrap"><table><thead><tr><th>Particular</th><th>Amount</th></tr></thead><tbody id="tax-support-rows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table></div>
+        <p class="footnote">These are historical workbook source values, not a fresh tax computation. Blank amounts remain blank.  TDS and advance-tax reconciliation will be implemented separately after verifying their complete source data.</p>
       </section>
 
       <section class="panel" id="panel-accommodation">
