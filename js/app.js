@@ -230,13 +230,114 @@ function renderTax(rows, fy) {
   document.querySelector("#tax-status").textContent = `${selected.length} source values · FY ${fy}`;
 }
 
+
+const ATTENDANCE_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const SHIFT_ALLOWANCE = {A:100,B:100,C:175,AB:200,BC:275,AC:275};
+const LEAVE_CODES = ["CL","EL","HPL","COL","SCL","CO","RH"];
+const LEAVE_NAMES = {CL:"Casual Leave",EL:"Earned Leave",HPL:"Half Pay Leave",COL:"Commuted Leave",SCL:"Special Casual Leave",CO:"Compensatory Off",RH:"Restricted Holiday"};
+let attendanceByYear = {};
+function isoDateLocal(year,month,day){return `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;}
+function attendanceCodeClass(code){
+  if(["A","AB","AC"].includes(code)) return "shift-A";
+  if(["B","BC"].includes(code)) return "shift-B";
+  if(code==="C") return "shift-C";
+  if(LEAVE_CODES.includes(code)) return "shift-leave";
+  return "shift-other";
+}
+function attendanceCodeLabel(code){
+  const names={A:"A Shift",B:"B Shift",C:"C Shift",AB:"A + B",BC:"B + C",AC:"A + C",G:"General",T:"Training",TR:"Tour",GH:"General Holiday",REST:"Rest",OFF:"Off",CL:"Casual Leave",EL:"Earned Leave",HPL:"Half Pay Leave",COL:"Commuted Leave",SCL:"Special Casual Leave",CO:"Compensatory Off",RH:"Restricted Holiday"};
+  return names[code] || code || "Not recorded";
+}
+function getYearRecords(year){return attendanceByYear[year] || [];}
+function getDailyRecords(year){return getYearRecords(year).filter(r=>r.record_type==="ATTENDANCE");}
+function getLeaveRecords(year,monthKey){return getYearRecords(year).filter(r=>r.record_type==="LEAVE_BALANCE" && r.month===monthKey);}
+function getAllowanceForCode(code){return SHIFT_ALLOWANCE[code] || 0;}
+function allowanceForCycle(year,month){
+  const end=new Date(year,month,20);
+  const start=new Date(year,month-1,21);
+  let amount=0,count=0,missing=[];
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+    const y=d.getFullYear(),date=isoDateLocal(y,d.getMonth()+1,d.getDate());
+    const rows=getDailyRecords(y);
+    if(!attendanceByYear[y]){missing.push(y);continue;}
+    const record=rows.find(r=>r.date===date);
+    if(!record) continue;
+    const value=getAllowanceForCode((record.attendance_code||"").toUpperCase());
+    if(value){amount+=value;count++;}
+  }
+  return {amount,count,missing:[...new Set(missing)]};
+}
+function renderAttendance(year,month){
+  const monthKey=`${year}-${String(month).padStart(2,"0")}`;
+  const daily=getDailyRecords(year).filter(r=>r.month===monthKey);
+  const byDate=new Map(daily.map(r=>[r.date,(r.attendance_code||"").toUpperCase()]));
+  const first=new Date(year,month-1,1),days=new Date(year,month,0).getDate();
+  const offset=(first.getDay()+6)%7;
+  const weekdays=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  let cells=weekdays.map(d=>`<div class="calendar-weekday">${d}</div>`).join("");
+  for(let i=0;i<offset;i++) cells+='<div class="calendar-empty"></div>';
+  for(let day=1;day<=days;day++){
+    const date=isoDateLocal(year,month,day),code=byDate.get(date)||"";
+    const cls=code?attendanceCodeClass(code):"shift-unrecorded";
+    cells+=`<div class="calendar-day ${cls}"><span class="calendar-date">${day}</span><span class="calendar-code">${escapeHTML(code||"—")}</span><span class="calendar-day-label">${escapeHTML(code?attendanceCodeLabel(code):"No entry")}</span></div>`;
+  }
+  document.querySelector("#attendance-calendar").innerHTML=`<div class="calendar-grid">${cells}</div>`;
+  const counts={}; for(const code of byDate.values()) if(code) counts[code]=(counts[code]||0)+1;
+  const shiftRows=["A","B","C","AB","BC","AC"];
+  document.querySelector("#attendance-shift-summary").innerHTML=shiftRows.map(code=>`<tr><td><strong>${code}</strong></td><td>${attendanceCodeLabel(code)}</td><td>${counts[code]||0}</td><td>${money(SHIFT_ALLOWANCE[code])}</td><td>${money((counts[code]||0)*SHIFT_ALLOWANCE[code])}</td></tr>`).join("")+
+    Object.keys(counts).filter(c=>!shiftRows.includes(c)).sort().map(code=>`<tr><td><strong>${escapeHTML(code)}</strong></td><td>${escapeHTML(attendanceCodeLabel(code))}</td><td>${counts[code]}</td><td>—</td><td>—</td></tr>`).join("");
+  const cycle=allowanceForCycle(year,month);
+  document.querySelector("#attendance-allowance").textContent=money(cycle.amount);
+  document.querySelector("#allowance-shift-count").textContent=String(cycle.count);
+  document.querySelector("#allowance-cycle-label").textContent=`21-${String(month===1?12:month-1).padStart(2,"0")}-${month===1?year-1:year} to 20-${String(month).padStart(2,"0")}-${year}`;
+  document.querySelector("#attendance-leave-count").textContent=String(Object.entries(counts).filter(([c])=>LEAVE_CODES.includes(c)).reduce((n,[,v])=>n+v,0));
+  const leaveRows=getLeaveRecords(year,monthKey);
+  document.querySelector("#attendance-leave-summary").innerHTML=leaveRows.length?leaveRows.map(r=>{
+    const code=(r.leave_code||"").toUpperCase();
+    const aliases=code==="CO"?["CO","C.OFF"]: [code];
+    const consumed=aliases.reduce((n,c)=>n+(counts[c]||0),0);
+    const opening=r.opening_balance===""?"":Number(r.opening_balance);
+    const generated=r.generated===""?"":Number(r.generated);
+    const lapsed=r.lapsed===""?"":Number(r.lapsed);
+    const closing=r.closing_balance===""?"":Number(r.closing_balance);
+    const expected=opening===""||generated===""||closing===""?null:opening+generated-(lapsed||0)-consumed;
+    const ok=expected===null?null:Math.abs(expected-closing)<0.011;
+    return `<tr><td><strong>${escapeHTML(code)}</strong><small class="table-subtext">${escapeHTML(LEAVE_NAMES[code]||code)}</small></td><td>${opening===""?"—":opening}</td><td>${generated===""?"—":generated}</td><td>${lapsed===""?"—":lapsed}</td><td>${consumed}</td><td>${closing===""?"—":closing}</td><td>${ok===null?"—":ok?"OK":"Review"}</td></tr>`;
+  }).join(""):'<tr><td colspan="7" class="empty">No leave ledger rows for this month.</td></tr>';
+  const note=cycle.missing.length? `Allowance cycle is incomplete because attendance file(s) for ${cycle.missing.join(", ")} are not loaded.` : "Allowance is calculated from the 21st of the previous month through the 20th of the selected month. Calendar display remains month-wise.";
+  document.querySelector("#attendance-validation").textContent=note;
+  document.querySelector("#attendance-status").textContent=`${daily.length} daily records · ${year}`;
+}
+async function loadAttendanceData(){
+  const status=document.querySelector("#attendance-status");
+  try{
+    const years=[2024,2025,2026];
+    const loaded=await Promise.all(years.map(async year=>[year,await loadR2CSV(`attendance_${year}`)]));
+    attendanceByYear=Object.fromEntries(loaded);
+    const yearSelect=document.querySelector("#attendance-year");
+    const monthSelect=document.querySelector("#attendance-month");
+    monthSelect.innerHTML=ATTENDANCE_MONTHS.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("");
+    yearSelect.addEventListener("change",()=>renderAttendance(Number(yearSelect.value),Number(monthSelect.value)));
+    monthSelect.addEventListener("change",()=>renderAttendance(Number(yearSelect.value),Number(monthSelect.value)));
+    yearSelect.value="2026"; monthSelect.value="12";
+    renderAttendance(2026,12);
+  }catch(error){
+    console.error("Attendance R2 load failed",error);
+    status.textContent=`Attendance records unavailable: ${error.message}`;
+    document.querySelector("#attendance-calendar").innerHTML='<div class="empty">Could not load attendance records. Check the Worker file allowlist and Cloudflare Access.</div>';
+  }
+}
+
 async function init() {
   const fySelect=document.querySelector("#fy-select");
   FY_LIST.forEach(fy=>{const option=document.createElement("option");option.value=fy;option.textContent=`FY ${fy}`;fySelect.append(option);});
   fySelect.value="2025-26";
-  document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
-    document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===button));
-    document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===`panel-${button.dataset.tab}`));
+  document.querySelectorAll(".tab, [data-tab-nav]").forEach(button=>button.addEventListener("click",event=>{
+    if (button.matches("[data-tab-nav]")) event.preventDefault();
+    const tab=button.dataset.tab || button.dataset.tabNav;
+    document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));
+    document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x.dataset.tabNav===tab || (!x.dataset.tabNav && tab==="salary" && x.getAttribute("href")==="#payslips")));
+    document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===`panel-${tab}`));
   }));
   const [da,allowances,deductions] = await Promise.all([
     loadLocalCSV("data/configuration/da_rate.csv"),
@@ -248,6 +349,8 @@ async function init() {
   const modeRows = await loadLocalCSV("data/configuration/accommodation.csv");
   const mode = modeRows.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=sampleDate;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From)).at(-1);
   if(mode) document.querySelector("#accommodation-mode").textContent=mode.Mode;
+
+  loadAttendanceData();
 
   const status=document.querySelector("#salary-data-status");
   try {
