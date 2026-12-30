@@ -40,3 +40,17 @@
 .attendance-summary-table{min-width:650px!important}
 .table-subtext{display:block;font-size:9px;color:#7c8997;margin-top:2px}
 @media(max-width:600px){.calendar-grid{gap:3px}.calendar-day{min-height:65px;padding:5px 3px;border-radius:7px}.calendar-date{font-size:10px}.calendar-code{font-size:11px}.calendar-day-label{font-size:8px}.calendar-empty{min-height:65px}.attendance-calendar{padding:7px}.shift-legend{gap:9px}}
+
+
+/* Compact attendance calendar codes */
+.calendar-day{align-items:center;gap:7px;min-height:74px;padding:7px 3px;background:#f7f9fc}
+.calendar-date{align-self:flex-start}
+.calendar-code-badge{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:850;line-height:1;background:#dbeafe;color:#174ea6}
+.calendar-code-badge.shift-A{background:#c9dcff;color:#123f91}
+.calendar-code-badge.shift-B{background:#bfece3;color:#075e55}
+.calendar-code-badge.shift-C{background:#e3ceff;color:#6420a3}
+.calendar-code-badge.shift-leave{background:#f6d36b;color:#754500}
+.calendar-code-badge.shift-other{background:#cbd5e1;color:#26384d}
+.calendar-code-badge.shift-unrecorded{background:#edf1f5;color:#9aa5b1}
+.calendar-day.shift-A,.calendar-day.shift-B,.calendar-day.shift-C,.calendar-day.shift-leave,.calendar-day.shift-other{background:#f7f9fc;border-color:#e7edf3}
+@media(max-width:600px){.calendar-day{min-height:61px;padding:5px 2px}.calendar-code-badge{width:27px;height:27px;font-size:11px}}
