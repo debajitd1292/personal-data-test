@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10243a">
+  <title>Personal Data | Pay Slips</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">PD</span><div><strong>Personal Data</strong><small>Private records</small></div></div>
+      <div class="nav-label">WORKSPACE</div>
+      <a class="nav-item active" href="#payslips">▤ <span>Pay Slips</span></a>
+      <a class="nav-item disabled" href="#" aria-disabled="true">▦ <span>Attendance</span><em>Later</em></a>
+      <div class="sidebar-note">Prototype · Salary data not included</div>
+    </aside>
+
+    <main class="main-content" id="payslips">
+      <header class="topbar">
+        <div><div class="eyebrow">EMPLOYMENT RECORDS</div><h1>Pay Slips</h1><p>Salary history, benefits and annual tax overview.</p></div>
+        <div class="profile-pill"><span class="avatar">P</span><span>Private workspace</span></div>
+      </header>
+
+      <section class="period-banner">
+        <div><span class="eyebrow light">EMPLOYMENT HISTORY</span><h2>BCPL · July 2013 – Present</h2><p>Vedanta · January 2010 – June 2013 will be added as a separate salary format.</p></div>
+        <span class="period-tag">BCPL</span>
+      </section>
+
+      <section class="toolbar">
+        <div><label for="fy-select">Financial year</label><select id="fy-select"></select></div>
+        <div class="status-chip"><span class="dot"></span> Read-only prototype</div>
+      </section>
+
+      <nav class="tabs" aria-label="Pay slip sections">
+        <button class="tab active" data-tab="salary">Salary</button>
+        <button class="tab" data-tab="benefits">Benefits</button>
+        <button class="tab" data-tab="tax">Tax</button>
+        <button class="tab" data-tab="accommodation">Accommodation &amp; Lease</button>
+        <button class="tab" data-tab="configuration">Rate configuration</button>
+      </nav>
+
+      <section class="panel active" id="panel-salary">
+        <div class="section-heading"><div><h2>Monthly salary</h2><p>April to March · Calculations use effective-dated rates.</p></div><span class="muted-tag">FY view</span></div>
+        <div class="metric-grid">
+          <article class="metric"><span>Annual gross</span><strong>—</strong><small>Awaiting verified monthly inputs</small></article>
+          <article class="metric"><span>Annual deductions</span><strong>—</strong><small>Calculated from salary inputs</small></article>
+          <article class="metric"><span>Annual net pay</span><strong>—</strong><small>Gross less deductions</small></article>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Month</th><th>Basic</th><th>DA rate</th><th>DA</th><th>CA allowance</th><th>Shift allowance</th><th>EPF</th><th>VPF</th><th>HPL deduction</th><th>Net pay</th></tr></thead><tbody id="salary-rows"><tr><td colspan="10" class="empty">No salary inputs loaded. Add verified monthly inputs before displaying salary figures.</td></tr></tbody></table></div>
+        <p class="footnote">The earlier Excel values were illustrative. No salary amount has been imported into this prototype.</p>
+      </section>
+
+      <section class="panel" id="panel-benefits">
+        <div class="section-heading"><div><h2>Benefits &amp; claims</h2><p>Maintained separately from salary.</p></div></div>
+        <div class="two-col">
+          <article class="info-card"><div class="card-icon green">＋</div><h3>Non-taxable benefits</h3><ul><li>CMER</li><li>Mobile bill reimbursement</li><li>Mobile handset</li><li>Briefcase</li><li>Other manually entered benefits</li></ul></article>
+          <article class="info-card"><div class="card-icon amber">§</div><h3>Taxable perquisites</h3><ul><li>House lease perquisite</li><li>Medical reimbursement, where taxable</li><li>Spectacle reimbursement, where taxable</li><li>EL encashment, where taxable</li><li>Other manually entered perquisites</li></ul></article>
+        </div>
+        <p class="footnote">Amounts and tax treatment will be entered or verified from the relevant FY records; the app will not assume that a claim is taxable.</p>
+      </section>
+
+      <section class="panel" id="panel-tax">
+        <div class="section-heading"><div><h2>Annual tax comparison</h2><p>Independent old- and new-regime calculations for each financial year.</p></div></div>
+        <div class="two-col">
+          <article class="info-card"><h3>Old tax regime</h3><p class="large-dash">—</p><small>Tax liability to be calculated from FY-specific rules.</small></article>
+          <article class="info-card"><h3>New tax regime</h3><p class="large-dash">—</p><small>Tax liability to be calculated from FY-specific rules.</small></article>
+        </div>
+        <div class="table-wrap compact"><table><tbody><tr><th>Tax liability</th><td>Pending tax inputs</td></tr><tr><th>TDS entered manually</th><td>Pending monthly TDS inputs</td></tr><tr><th>Advance tax</th><td>Pending input</td></tr><tr><th>Remaining balance</th><td>Not yet calculated</td></tr></tbody></table></div>
+        <p class="footnote">Tax slabs, rebate, deductions, surcharge and cess will be configured independently for each FY. Tax calculations will be estimates and kept separate from historical payroll figures.</p>
+      </section>
+
+      <section class="panel" id="panel-accommodation">
+        <div class="section-heading"><div><h2>Accommodation &amp; lease</h2><p>Lease and HRA are mutually exclusive modes, with effective dates.</p></div></div>
+        <div class="two-col">
+          <article class="info-card"><h3>Current mode</h3><p class="large-dash" id="accommodation-mode">LEASE</p><small>FY 2025–26 initial configuration; editable by effective date.</small></article>
+          <article class="info-card"><h3>HRA / HRR rule</h3><p>When HRA mode is active, lease treatment is disabled. When lease mode is active, HRA and HRR are disabled.</p></article>
+        </div>
+        <p class="footnote">The mode can change mid-year. The effective date determines which months use each arrangement.</p>
+      </section>
+
+      <section class="panel" id="panel-configuration">
+        <div class="section-heading"><div><h2>Rate configuration</h2><p>Latest effective rate carries forward until a newer rate is supplied.</p></div><span class="muted-tag">CSV driven</span></div>
+        <div class="callout"><strong>Carry-forward rule</strong><p>For a salary month, the engine selects the latest rate whose effective date is on or before that month. It never applies a future rate to an earlier month. If no initial rate exists, the component is flagged as missing rather than treated as zero.</p></div>
+        <div id="rate-summary" class="rate-list"></div>
+        <p class="footnote">Edit the CSV files in data/configuration. Refresh the page to load the updated configuration.</p>
+      </section>
+
+      <footer>Personal Data · Pay Slips prototype · No personal salary records included</footer>
+    </main>
+  </div>
+  <script src="js/app.js"></script>
+</body>
+</html>
