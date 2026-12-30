@@ -315,34 +315,34 @@ function renderAttendance(year,month){
   document.querySelector("#allowance-cycle-label").textContent=`21-${String(month===1?12:month-1).padStart(2,"0")}-${month===1?year-1:year} to 20-${String(month).padStart(2,"0")}-${year}`;
   document.querySelector("#attendance-leave-count").textContent=String(Object.entries(counts).filter(([c])=>LEAVE_CODES.includes(c)).reduce((n,[,v])=>n+v,0));
   const leaveRows=getLeaveRecords(year,monthKey);
-  const leaveOrder=["CL","RH","CO","HPL/COL","EL","SCL"];
+  const leaveOrder=["CL","RH","CO","HPL","EL","SCL"];
   const leaveGroups=Object.fromEntries(leaveOrder.map(code=>[code,[]]));
   for(const row of leaveRows){
     const code=String(row.leave_code||"").trim().toUpperCase();
-    const key=(code==="HPL"||code==="COL"||code==="HPL/COL")?"HPL/COL":code;
-    if(leaveGroups[key]) leaveGroups[key].push(row);
+    // COL has no separate balance: it is charged at two HPL days per COL day.
+    if(code==="COL"||code==="HPL/COL") continue;
+    if(leaveGroups[code]) leaveGroups[code].push(row);
   }
   const leaveValue=(row,key)=>row[key]===""?0:Number(row[key]||0);
   const leaveDisplay=value=>Number.isInteger(value)?String(value):value.toFixed(1);
   const leaveHTML=leaveOrder.map(code=>{
     const group=leaveGroups[code];
-    const combined=code==="HPL/COL";
-    const factor=row=>combined&&String(row.leave_code||"").trim().toUpperCase()==="HPL"?0.5:1;
-    const opening=group.reduce((n,r)=>n+leaveValue(r,"opening_balance")*factor(r),0);
+    const opening=group.reduce((n,r)=>n+leaveValue(r,"opening_balance"),0);
     const generated=group.reduce((n,r)=>{
-      const source=r.generated===""?leaveAccrual(String(r.leave_code||"").trim().toUpperCase(),month):Number(r.generated);
-      return n+source*factor(r);
+      const source=r.generated===""?leaveAccrual(code,month):Number(r.generated);
+      return n+source;
     },0);
     const lapsed=group.reduce((n,r)=>{
-      const source=r.lapsed===""?leaveLapse(String(r.leave_code||"").trim().toUpperCase(),month):Number(r.lapsed);
-      return n+source*factor(r);
+      const source=r.lapsed===""?leaveLapse(code,month):Number(r.lapsed);
+      return n+source;
     },0);
-    const closing=group.reduce((n,r)=>n+leaveValue(r,"closing_balance")*factor(r),0);
-    const consumed=combined?(counts.HPL||0)/2+(counts.COL||0):(code==="CO"?(counts.CO||0)+(counts["C.OFF"]||0):(counts[code]||0));
+    const closing=group.reduce((n,r)=>n+leaveValue(r,"closing_balance"),0);
+    const consumed=code==="HPL"?(counts.HPL||0)+2*(counts.COL||0)
+      :(code==="CO"?(counts.CO||0)+(counts["C.OFF"]||0):(counts[code]||0));
     const expected=opening+generated-lapsed-consumed;
     const hasClosing=group.some(r=>r.closing_balance!=="");
     const ok=!hasClosing?null:Math.abs(expected-closing)<0.011;
-    const name=combined?"Half Pay / Commuted Leave":(LEAVE_NAMES[code]||code);
+    const name=LEAVE_NAMES[code]||code;
     return `<tr><td><strong>${escapeHTML(code)}</strong><small class="table-subtext">${escapeHTML(name)}</small></td><td>${leaveDisplay(opening)}</td><td>${generated===0?"—":leaveDisplay(generated)}</td><td>${lapsed===0?"—":leaveDisplay(lapsed)}</td><td>${leaveDisplay(consumed)}</td><td>${leaveDisplay(closing)}</td><td>${ok===null?"—":ok?"OK":"Review"}</td></tr>`;
   }).join("");
   document.querySelector("#attendance-leave-summary").innerHTML=leaveHTML;
