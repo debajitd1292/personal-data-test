@@ -138,6 +138,56 @@ function renderSalary(earnings, deductions, summary, fy) {
   document.querySelector("#salary-data-status").textContent =
     `Loaded ${months.length} monthly payroll records from private R2 storage for FY ${fy}. Figures are source records, not recalculated estimates.`;
 }
+
+function renderBenefitValues(rows, fy) {
+  const selected = rows.filter(r => r.financial_year === fy);
+  const groups = [
+    { key: "Non-taxable section", title: "Non-taxable section", icon: "＋", cls: "green" },
+    { key: "Taxable section", title: "Taxable section", icon: "§", cls: "amber" }
+  ];
+  document.querySelector("#benefit-value-groups").innerHTML = groups.map(group => {
+    const items = selected.filter(r => r.classification === group.key);
+    const body = items.length ? `<div class="benefit-list">${items.map(r => `
+      <div class="benefit-row">
+        <span>${escapeHTML(r.benefit || "Unlabelled benefit")}</span>
+        <strong>${money(r.amount_or_value)}</strong>
+      </div>`).join("")}</div>` : '<p class="empty">No records for this financial year.</p>';
+    return `<article class="info-card">
+      <div class="card-icon ${group.cls}">${group.icon}</div>
+      <h3>${group.title}</h3>
+      ${body}
+    </article>`;
+  }).join("");
+}
+function renderMonthlyClaims(rows, fy) {
+  const selected = rows.filter(r => r.financial_year === fy);
+  const target = document.querySelector("#monthly-claims-rows");
+  target.innerHTML = selected.length ? selected.map(r => `
+    <tr><td>${escapeHTML(monthLabel(r.month))}</td>
+    <td>${escapeHTML(r.claim_type || "—")}</td>
+    <td>${money(r.amount)}</td></tr>`).join("") :
+    '<tr><td colspan="3" class="empty">No monthly claims for this financial year.</td></tr>';
+}
+function renderClaimRegister(rows, fy) {
+  const selected = rows.filter(r => r.financial_year === fy);
+  const target = document.querySelector("#claim-register-rows");
+  target.innerHTML = selected.length ? selected.map(r => `
+    <tr><td>${escapeHTML(r.source_row || "—")}</td>
+    <td>${escapeHTML(r.claim_type || "—")}</td>
+    <td>${money(r.amount)}</td>
+    <td>${escapeHTML(r.source_formula || "—")}</td></tr>`).join("") :
+    '<tr><td colspan="4" class="empty">No claim-register entries for this financial year.</td></tr>';
+}
+function renderBenefits(data, fy) {
+  renderBenefitValues(data.values, fy);
+  renderMonthlyClaims(data.monthly, fy);
+  renderClaimRegister(data.register, fy);
+  const count = data.values.filter(r=>r.financial_year===fy).length +
+    data.monthly.filter(r=>r.financial_year===fy).length +
+    data.register.filter(r=>r.financial_year===fy).length;
+  document.querySelector("#benefits-status").textContent = `${count} source records · FY ${fy}`;
+}
+
 async function init() {
   const fySelect=document.querySelector("#fy-select");
   FY_LIST.forEach(fy=>{const option=document.createElement("option");option.value=fy;option.textContent=`FY ${fy}`;fySelect.append(option);});
@@ -172,6 +222,31 @@ async function init() {
     console.error("Private R2 salary loading failed:",error);
     status.textContent=`Could not load private salary records: ${error.message}. Complete Cloudflare Access login and refresh.`;
     document.querySelector("#salary-rows").innerHTML='<tr><td colspan="10" class="empty">Private salary data is unavailable. Check Cloudflare Access authentication and API connectivity.</td></tr>';
+  }
+
+  const benefitsStatus = document.querySelector("#benefits-status");
+  try {
+    const [monthlyClaims, claimRegister, benefitValues] = await Promise.all([
+      loadR2CSV("monthly_claims"),
+      loadR2CSV("claim_register"),
+      loadR2CSV("benefit_values")
+    ]);
+    window.__benefitsR2Data = {
+      monthly: monthlyClaims,
+      register: claimRegister,
+      values: benefitValues
+    };
+    renderBenefits(window.__benefitsR2Data, fySelect.value);
+    fySelect.addEventListener("change", () => renderBenefits(window.__benefitsR2Data, fySelect.value));
+  } catch(error) {
+    console.error("Private R2 benefits loading failed:", error);
+    benefitsStatus.textContent = `Could not load Benefits: ${error.message}`;
+    document.querySelector("#benefit-value-groups").innerHTML =
+      '<article class="info-card"><p class="empty">Benefits data unavailable. Check Access authentication and the Worker file allowlist.</p></article>';
+    document.querySelector("#monthly-claims-rows").innerHTML =
+      '<tr><td colspan="3" class="empty">Benefits data unavailable.</td></tr>';
+    document.querySelector("#claim-register-rows").innerHTML =
+      '<tr><td colspan="4" class="empty">Benefits data unavailable.</td></tr>';
   }
 }
 document.addEventListener("DOMContentLoaded",init);

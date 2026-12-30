@@ -53,12 +53,16 @@
       </section>
 
       <section class="panel" id="panel-benefits">
-        <div class="section-heading"><div><h2>Benefits &amp; claims</h2><p>Maintained separately from salary.</p></div></div>
-        <div class="two-col">
-          <article class="info-card"><div class="card-icon green">＋</div><h3>Non-taxable benefits</h3><ul><li>CMER</li><li>Mobile bill reimbursement</li><li>Mobile handset</li><li>Briefcase</li><li>Other manually entered benefits</li></ul></article>
-          <article class="info-card"><div class="card-icon amber">§</div><h3>Taxable perquisites</h3><ul><li>House lease perquisite</li><li>Medical reimbursement, where taxable</li><li>Spectacle reimbursement, where taxable</li><li>EL encashment, where taxable</li><li>Other manually entered perquisites</li></ul></article>
+        <div class="section-heading"><div><h2>Benefits &amp; claims</h2><p>Imported from private R2 records · maintained separately from salary.</p></div><span class="muted-tag" id="benefits-status">Loading records…</span></div>
+        <div class="two-col" id="benefit-value-groups">
+          <article class="info-card"><div class="card-icon green">＋</div><h3>Non-taxable section</h3><p class="empty">Loading benefit values…</p></article>
+          <article class="info-card"><div class="card-icon amber">§</div><h3>Taxable section</h3><p class="empty">Loading benefit values…</p></article>
         </div>
-        <p class="footnote">Amounts and tax treatment will be entered or verified from the relevant FY records; the app will not assume that a claim is taxable.</p>
+        <div class="section-heading subheading"><div><h2>Monthly claims</h2><p>Claim type and amount by payroll month.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Month</th><th>Claim type</th><th>Amount</th></tr></thead><tbody id="monthly-claims-rows"><tr><td colspan="3" class="empty">Loading monthly claims…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>Claim register</h2><p>Source-row detail from the workbook conversion.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Source row</th><th>Claim type</th><th>Amount</th><th>Source formula</th></tr></thead><tbody id="claim-register-rows"><tr><td colspan="4" class="empty">Loading claim register…</td></tr></tbody></table></div>
+        <p class="footnote">The section classification is reproduced from the source CSV; it is not an independent tax determination. Blank source amounts remain blank and are not treated as zero.</p>
       </section>
 
       <section class="panel" id="panel-tax">
