@@ -308,7 +308,7 @@ function renderAttendance(year,month){
   document.querySelector("#attendance-shift-summary").innerHTML=summaryCodes.length?summaryCodes.map(code=>{
     const allowance=SHIFT_ALLOWANCE[code]||0;
     return `<tr><td><strong>${escapeHTML(code)}</strong></td><td>${counts[code]}</td><td>${allowance?money(counts[code]*allowance):"—"}</td></tr>`;
-  }).join(""):'<tr><td colspan="4" class="empty">No attendance codes recorded for this month.</td></tr>';
+  }).join(""):'<tr><td colspan="3" class="empty">No attendance codes recorded for this month.</td></tr>';
   const cycle=allowanceForCycle(year,month);
   document.querySelector("#attendance-allowance").textContent=money(cycle.amount);
   document.querySelector("#allowance-shift-count").textContent=String(cycle.count);
@@ -318,23 +318,23 @@ function renderAttendance(year,month){
   const leaveOrder=["CL","RH","CO","HPL/COL","EL","SCL"];
   const leaveGroups=Object.fromEntries(leaveOrder.map(code=>[code,[]]));
   for(const row of leaveRows){
-    const code=String(row.leave_code||"").toUpperCase();
-    const key=(code==="HPL"||code==="COL")?"HPL/COL":code;
+    const code=String(row.leave_code||"").trim().toUpperCase();
+    const key=(code==="HPL"||code==="COL"||code==="HPL/COL")?"HPL/COL":code;
     if(leaveGroups[key]) leaveGroups[key].push(row);
   }
   const leaveValue=(row,key)=>row[key]===""?0:Number(row[key]||0);
   const leaveDisplay=value=>Number.isInteger(value)?String(value):value.toFixed(1);
-  const leaveHTML=leaveOrder.filter(code=>leaveGroups[code].length).map(code=>{
+  const leaveHTML=leaveOrder.map(code=>{
     const group=leaveGroups[code];
     const combined=code==="HPL/COL";
-    const factor=row=>combined&&String(row.leave_code||"").toUpperCase()==="HPL"?0.5:1;
+    const factor=row=>combined&&String(row.leave_code||"").trim().toUpperCase()==="HPL"?0.5:1;
     const opening=group.reduce((n,r)=>n+leaveValue(r,"opening_balance")*factor(r),0);
     const generated=group.reduce((n,r)=>{
-      const source=r.generated===""?leaveAccrual(String(r.leave_code||"").toUpperCase(),month):Number(r.generated);
+      const source=r.generated===""?leaveAccrual(String(r.leave_code||"").trim().toUpperCase(),month):Number(r.generated);
       return n+source*factor(r);
     },0);
     const lapsed=group.reduce((n,r)=>{
-      const source=r.lapsed===""?leaveLapse(String(r.leave_code||"").toUpperCase(),month):Number(r.lapsed);
+      const source=r.lapsed===""?leaveLapse(String(r.leave_code||"").trim().toUpperCase(),month):Number(r.lapsed);
       return n+source*factor(r);
     },0);
     const closing=group.reduce((n,r)=>n+leaveValue(r,"closing_balance")*factor(r),0);
@@ -345,7 +345,7 @@ function renderAttendance(year,month){
     const name=combined?"Half Pay / Commuted Leave":(LEAVE_NAMES[code]||code);
     return `<tr><td><strong>${escapeHTML(code)}</strong><small class="table-subtext">${escapeHTML(name)}</small></td><td>${leaveDisplay(opening)}</td><td>${generated===0?"—":leaveDisplay(generated)}</td><td>${lapsed===0?"—":leaveDisplay(lapsed)}</td><td>${leaveDisplay(consumed)}</td><td>${leaveDisplay(closing)}</td><td>${ok===null?"—":ok?"OK":"Review"}</td></tr>`;
   }).join("");
-  document.querySelector("#attendance-leave-summary").innerHTML=leaveHTML||'<tr><td colspan="7" class="empty">No leave ledger rows for this month.</td></tr>';
+  document.querySelector("#attendance-leave-summary").innerHTML=leaveHTML;
   const note=cycle.missing.length? `Allowance cycle is incomplete because attendance file(s) for ${cycle.missing.join(", ")} are not loaded.` : "Allowance is calculated from the 21st of the previous month through the 20th of the selected month. Calendar display remains month-wise.";
   document.querySelector("#attendance-validation").textContent=note;
   document.querySelector("#attendance-status").textContent=`${daily.length} daily records · ${year}`;
