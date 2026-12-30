@@ -92,7 +92,7 @@ function escapeHTML(value) { return String(value).replace(/[&<>"']/g,c=>({"&":"&
 function money(value) {
   const n=Number(value);
   return value === "" || value == null || !Number.isFinite(n) ? "—" :
-    "₹" + n.toLocaleString("en-IN",{maximumFractionDigits:2});
+    "₹" + n.toLocaleString("en-IN",{maximumFractionDigits:0});
 }
 function monthLabel(iso) {
   const [year,month]=iso.split("-").map(Number);
