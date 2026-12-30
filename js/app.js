@@ -172,12 +172,11 @@ function renderClaimRegister(rows, fy) {
   const selected = rows.filter(r => r.financial_year === fy);
   const target = document.querySelector("#claim-register-rows");
   target.innerHTML = selected.length ? selected.map(r => `
-    <tr><td>${escapeHTML(r.source_row || "—")}</td>
-    <td>${escapeHTML(r.claim_type || "—")}</td>
-    <td>${money(r.amount)}</td>
-    <td>${escapeHTML(r.source_formula || "—")}</td></tr>`).join("") :
-    '<tr><td colspan="4" class="empty">No claim-register entries for this financial year.</td></tr>';
+    <tr><td>${escapeHTML(r.claim_type || "—")}</td>
+    <td>${money(r.amount)}</td></tr>`).join("") :
+    '<tr><td colspan="2" class="empty">No claim-register entries for this financial year.</td></tr>';
 }
+
 function renderBenefits(data, fy) {
   renderBenefitValues(data.values, fy);
   renderMonthlyClaims(data.monthly, fy);
@@ -200,9 +199,9 @@ function renderTaxRows(targetId, rows) {
     <tr>
       <td>${escapeHTML(r.particular || "—")}</td>
       <td>${taxAmount(r.amount)}</td>
-      <td>${escapeHTML(r.source_cell || "—")}</td>
-    </tr>`).join("") : '<tr><td colspan="3" class="empty">No source values for this financial year.</td></tr>';
+    </tr>`).join("") : '<tr><td colspan="2" class="empty">No source values for this financial year.</td></tr>';
 }
+
 function renderTax(rows, fy) {
   const selected = rows.filter(r => r.financial_year === fy);
   const oldRows = selected.filter(r => r.regime === "Old");
@@ -289,7 +288,7 @@ async function init() {
     document.querySelector("#monthly-claims-rows").innerHTML =
       '<tr><td colspan="3" class="empty">Benefits data unavailable.</td></tr>';
     document.querySelector("#claim-register-rows").innerHTML =
-      '<tr><td colspan="4" class="empty">Benefits data unavailable.</td></tr>';
+      '<tr><td colspan="2" class="empty">Benefits data unavailable.</td></tr>';
   }
 
   try {
@@ -301,7 +300,7 @@ async function init() {
     console.error("Private R2 tax loading failed:", error);
     document.querySelector("#tax-status").textContent = `Could not load tax records: ${error.message}`;
     for (const id of ["tax-old-rows","tax-new-rows","tax-support-rows"]) {
-      document.querySelector(`#${id}`).innerHTML = '<tr><td colspan="3" class="empty">Tax source records unavailable.</td></tr>';
+      document.querySelector(`#${id}`).innerHTML = '<tr><td colspan="2" class="empty">Tax source records unavailable.</td></tr>';
     }
   }
 }
