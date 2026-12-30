@@ -13,3 +13,5 @@
 @media(max-width:600px){.main-content{padding:18px 12px}.topbar{align-items:flex-start}.topbar h1{font-size:25px}.period-banner{padding:18px;align-items:flex-start}.period-tag{font-size:10px}.toolbar{align-items:flex-start;gap:12px;flex-direction:column}.metric-grid{grid-template-columns:1fr}.two-col,.rate-list{grid-template-columns:1fr}.tabs{margin-right:-12px}.tab{padding:11px 12px;font-size:12px}.section-heading{align-items:flex-start;gap:10px}.status-chip{font-size:10px}}
 
 .subheading{margin:24px 0 12px}.benefit-list{margin-top:12px}.benefit-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:10px 0;border-bottom:1px solid #edf1f5}.benefit-row:last-child{border-bottom:0}.benefit-row span{color:#536477}.benefit-row strong{white-space:nowrap;color:#213a54;font-variant-numeric:tabular-nums}
+
+.subheading{margin:24px 0 12px}.footnote{overflow-wrap:anywhere}

@@ -188,6 +188,49 @@ function renderBenefits(data, fy) {
   document.querySelector("#benefits-status").textContent = `${count} source records · FY ${fy}`;
 }
 
+
+function taxAmount(value) {
+  if (value === "" || value == null) return "—";
+  const n = Number(value);
+  return Number.isFinite(n) ? money(n) : String(value);
+}
+function renderTaxRows(targetId, rows) {
+  const target = document.querySelector(`#${targetId}`);
+  target.innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td>${escapeHTML(r.particular || "—")}</td>
+      <td>${taxAmount(r.amount)}</td>
+      <td>${escapeHTML(r.source_cell || "—")}</td>
+    </tr>`).join("") : '<tr><td colspan="3" class="empty">No source values for this financial year.</td></tr>';
+}
+function renderTax(rows, fy) {
+  const selected = rows.filter(r => r.financial_year === fy);
+  const oldRows = selected.filter(r => r.regime === "Old");
+  const newRows = selected.filter(r => r.regime === "New");
+  const supportRows = selected.filter(r => r.regime === "Supporting inputs");
+  const findAmount = (list, particular) => {
+    const row = list.find(r => r.particular === particular);
+    return row ? taxAmount(row.amount) : "—";
+  };
+  document.querySelector("#tax-regime-cards").innerHTML = `
+    <article class="info-card">
+      <h3>Old tax regime</h3>
+      <p class="large-dash">${findAmount(oldRows,"Total Tax Payable")}</p>
+      <small>Historical source value · Total Tax Payable</small>
+      <p class="footnote">Taxable income: ${findAmount(oldRows,"Taxable Income")}</p>
+    </article>
+    <article class="info-card">
+      <h3>New tax regime</h3>
+      <p class="large-dash">${findAmount(newRows,"Total Tax Payable")}</p>
+      <small>Historical source value · Total Tax Payable</small>
+      <p class="footnote">Taxable income: ${findAmount(newRows,"Taxable Income")}</p>
+    </article>`;
+  renderTaxRows("tax-old-rows", oldRows);
+  renderTaxRows("tax-new-rows", newRows);
+  renderTaxRows("tax-support-rows", supportRows);
+  document.querySelector("#tax-status").textContent = `${selected.length} source values · FY ${fy}`;
+}
+
 async function init() {
   const fySelect=document.querySelector("#fy-select");
   FY_LIST.forEach(fy=>{const option=document.createElement("option");option.value=fy;option.textContent=`FY ${fy}`;fySelect.append(option);});
@@ -247,6 +290,19 @@ async function init() {
       '<tr><td colspan="3" class="empty">Benefits data unavailable.</td></tr>';
     document.querySelector("#claim-register-rows").innerHTML =
       '<tr><td colspan="4" class="empty">Benefits data unavailable.</td></tr>';
+  }
+
+  try {
+    const taxRows = await loadR2CSV("annual_tax_source_values");
+    window.__taxR2Data = taxRows;
+    renderTax(taxRows, fySelect.value);
+    fySelect.addEventListener("change", () => renderTax(window.__taxR2Data, fySelect.value));
+  } catch(error) {
+    console.error("Private R2 tax loading failed:", error);
+    document.querySelector("#tax-status").textContent = `Could not load tax records: ${error.message}`;
+    for (const id of ["tax-old-rows","tax-new-rows","tax-support-rows"]) {
+      document.querySelector(`#${id}`).innerHTML = '<tr><td colspan="3" class="empty">Tax source records unavailable.</td></tr>';
+    }
   }
 }
 document.addEventListener("DOMContentLoaded",init);

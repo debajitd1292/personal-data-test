@@ -66,13 +66,18 @@
       </section>
 
       <section class="panel" id="panel-tax">
-        <div class="section-heading"><div><h2>Annual tax comparison</h2><p>Independent old- and new-regime calculations for each financial year.</p></div></div>
-        <div class="two-col">
-          <article class="info-card"><h3>Old tax regime</h3><p class="large-dash">—</p><small>Tax liability to be calculated from FY-specific rules.</small></article>
-          <article class="info-card"><h3>New tax regime</h3><p class="large-dash">—</p><small>Tax liability to be calculated from FY-specific rules.</small></article>
+        <div class="section-heading"><div><h2>Annual tax comparison</h2><p>Historical tax source values imported from the FY workbook.</p></div><span class="muted-tag" id="tax-status">Loading tax records…</span></div>
+        <div class="two-col" id="tax-regime-cards">
+          <article class="info-card"><h3>Old tax regime</h3><p class="large-dash">—</p><small>Loading source values…</small></article>
+          <article class="info-card"><h3>New tax regime</h3><p class="large-dash">—</p><small>Loading source values…</small></article>
         </div>
-        <div class="table-wrap compact"><table><tbody><tr><th>Tax liability</th><td>Pending tax inputs</td></tr><tr><th>TDS entered manually</th><td>Pending monthly TDS inputs</td></tr><tr><th>Advance tax</th><td>Pending input</td></tr><tr><th>Remaining balance</th><td>Not yet calculated</td></tr></tbody></table></div>
-        <p class="footnote">Tax slabs, rebate, deductions, surcharge and cess will be configured independently for each FY. Tax calculations will be estimates and kept separate from historical payroll figures.</p>
+        <div class="section-heading subheading"><div><h2>Old regime – source details</h2><p>Values and source references retained from workbook conversion.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Particular</th><th>Amount</th><th>Source cell</th></tr></thead><tbody id="tax-old-rows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>New regime – source details</h2><p>Values and source references retained from workbook conversion.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Particular</th><th>Amount</th><th>Source cell</th></tr></thead><tbody id="tax-new-rows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>Supporting inputs</h2><p>Other income, deductions and source values.</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Particular</th><th>Amount</th><th>Source cell</th></tr></thead><tbody id="tax-support-rows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table></div>
+        <p class="footnote">These are historical workbook source values, not a fresh tax computation. Blank amounts remain blank. The source formula and cell are retained for audit context. TDS and advance-tax reconciliation will be implemented separately after verifying their complete source data.</p>
       </section>
 
       <section class="panel" id="panel-accommodation">
