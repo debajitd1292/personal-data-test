@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10243a">
   <title>Personal Data | Pay Slips</title>
-  <link rel="stylesheet" href="css/styles.css?v=20261231-12">
+  <link rel="stylesheet" href="css/styles.css?v=20261231-13">
 </head>
 <body>
   <div class="app-shell">
@@ -29,6 +29,7 @@
 
       <nav class="tabs bottom-nav" aria-label="Main navigation">
         <button class="tab active" data-tab="salary" data-page-title="Pay" data-page-subtitle="Salary history, benefits and annual tax overview."><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Pay</span></button>
+        <button class="tab" data-tab="claims" data-page-title="Claims" data-page-subtitle="Medical, other claims, PPE and gifts."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>Claims</span></button>
         <button class="tab" data-tab="attendance" data-page-title="Attendance" data-page-subtitle="Shift calendar, shift allowance and leave balances."><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h3"/></svg><span>Attendance</span></button>
           <button class="tab" data-tab="tax" data-page-title="Tax" data-page-subtitle="Annual tax records and regime comparison."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg><span>Tax</span></button>
         <button class="tab" data-tab="accommodation" data-page-title="Accommodation" data-page-subtitle="Accommodation mode and lease comparison."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg><span>Stay</span></button>
@@ -78,6 +79,32 @@
         
       </section>
 
+
+      <section class="panel" id="panel-claims">
+        <div class="section-heading"><div><h2>Claims &amp; records</h2><p>Reimbursement FY is determined by reimbursement date.</p></div><span class="muted-tag" id="claims-status">Loading private records…</span></div>
+        <div class="claims-filter"><div><label for="claims-fy-select">Financial year</label><select id="claims-fy-select"><option value="ALL">All financial years</option><option value="Pending">Pending reimbursement date</option></select></div></div>
+        <div class="metric-grid claims-metrics">
+          <article class="metric"><span>Claimed amount</span><strong id="claims-total-claimed">—</strong></article>
+          <article class="metric"><span>Reimbursed amount</span><strong id="claims-total-reimbursed">—</strong></article>
+          <article class="metric"><span>Pending FY records</span><strong id="claims-pending-count">—</strong></article>
+        </div>
+        <div class="section-heading subheading"><div><h2>Category summary</h2></div></div>
+        <div class="table-wrap"><table class="claims-summary-table"><thead><tr><th>Category</th><th>Records</th><th>Claimed</th><th>Reimbursed</th></tr></thead><tbody id="claims-category-summary"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>Medical claims</h2></div><span class="muted-tag" id="medical-count">—</span></div>
+        <div class="table-wrap"><table class="claims-detail-table"><thead><tr><th>Particulars</th><th>Claim date</th><th>Reimbursement date</th><th>Claimed</th><th>Reimbursed</th><th>FY</th></tr></thead><tbody id="medical-claims-rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>Other reimbursement claims</h2></div><span class="muted-tag" id="other-claims-count">—</span></div>
+        <div class="table-wrap"><table class="claims-detail-table"><thead><tr><th>Category</th><th>Particulars</th><th>Claim date</th><th>Reimbursement date</th><th>Claimed</th><th>Reimbursed</th><th>FY</th></tr></thead><tbody id="other-claims-rows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>Eligibility &amp; balance</h2></div></div>
+        <div class="table-wrap"><table class="claims-summary-table"><thead><tr><th>Category</th><th>Last claimed</th><th>Next eligible</th><th>Eligible amount</th><th>Balance</th><th>Days remaining</th></tr></thead><tbody id="claim-eligibility-rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>PPE records</h2></div><span class="muted-tag" id="ppe-count">—</span></div>
+        <div class="table-wrap"><table class="claims-summary-table"><thead><tr><th>Category</th><th>Item</th><th>Year</th><th>Date</th></tr></thead><tbody id="ppe-records-rows"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>Gift Coupons</h2></div><span class="muted-tag" id="gift-coupons-count">—</span></div>
+        <div class="table-wrap"><table class="claims-summary-table"><thead><tr><th>Date</th><th>Occasion</th><th>Shop / issuer</th><th>Amount</th><th>FY</th></tr></thead><tbody id="gift-coupons-rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="section-heading subheading"><div><h2>Non-cash Gifts</h2></div><span class="muted-tag" id="non-cash-gifts-count">—</span></div>
+        <div class="table-wrap"><table class="claims-summary-table"><thead><tr><th>Date</th><th>Occasion</th><th>Gift</th><th>FY</th></tr></thead><tbody id="non-cash-gifts-rows"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
+        <p class="footnote">Records with missing reimbursement dates remain Pending until the date is entered. No financial year is inferred from the claim date.</p>
+      </section>
+
       <section class="panel" id="panel-tax">
         <div class="section-heading"><div><h2>Annual tax comparison</h2><p>Historical tax source values imported from the FY workbook.</p></div><span class="muted-tag" id="tax-status">Loading tax records…</span></div>
         <div class="two-col" id="tax-regime-cards">
@@ -112,6 +139,6 @@
       
     </main>
   </div>
-  <script src="js/app.js?v=20261231-9"></script>
+  <script src="js/app.js?v=20261231-10"></script>
 </body>
 </html>
