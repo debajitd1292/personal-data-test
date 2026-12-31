@@ -445,8 +445,8 @@ function renderRegularizationData(data,fy){
   document.querySelector("#regularization-count").textContent=String(records.length);
   document.querySelector("#late-punch-count").textContent=late.length+" records";
   document.querySelector("#attendance-regularization-count").textContent=records.length+" records";
-  document.querySelector("#late-punch-rows").innerHTML=lateSorted.length?lateSorted.map(r=>"<tr><td>"+escapeHTML(r.sl_no||"—")+"</td><td>"+escapeHTML(r.date||"—")+"</td><td>"+escapeHTML(r.shift||"—")+"</td><td>"+escapeHTML(r.in_out||"—")+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No late punch or early exit records for FY '+escapeHTML(fy)+'.</td></tr>';
-  document.querySelector("#attendance-regularization-rows").innerHTML=recordsSorted.length?recordsSorted.map(r=>"<tr><td>"+escapeHTML(r.sl_no||"—")+"</td><td>"+escapeHTML(r.date||"—")+"</td><td>"+escapeHTML(r.reason||"—")+"</td><td>"+escapeHTML(r.status||"—")+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No attendance regularization records for FY '+escapeHTML(fy)+'.</td></tr>';
+  document.querySelector("#late-punch-rows").innerHTML=lateSorted.length?lateSorted.map(r=>"<tr><td>"+escapeHTML(r.date||"—")+"</td><td>"+escapeHTML(r.shift||"—")+"</td><td>"+escapeHTML(r.in_out||"—")+"</td></tr>").join(""):'<tr><td colspan="3" class="empty">No late punch or early exit records for FY '+escapeHTML(fy)+'.</td></tr>';
+  document.querySelector("#attendance-regularization-rows").innerHTML=recordsSorted.length?recordsSorted.map(r=>"<tr><td>"+escapeHTML(r.date||"—")+"</td><td>"+escapeHTML(r.reason||"—")+"</td><td>"+escapeHTML(r.status||"—")+"</td></tr>").join(""):'<tr><td colspan="3" class="empty">No attendance regularization records for FY '+escapeHTML(fy)+'.</td></tr>';
   document.querySelector("#regularization-status").textContent=late.length+" punch records · "+records.length+" requests · FY "+fy;
 }
 async function loadRegularizationData(){
