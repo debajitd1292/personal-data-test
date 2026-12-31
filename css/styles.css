@@ -181,3 +181,13 @@ body.page-attendance #page-subtitle{display:none}
   .regularization-metrics .metric strong{font-size:clamp(17px,5vw,22px);white-space:nowrap}
   .regularization-table th,.regularization-table td{padding:10px 4px;font-size:10px}
 }
+
+
+/* Claims category summary: fixed to viewport, no horizontal scrolling */
+.claims-summary-table{width:100%;min-width:0!important;table-layout:fixed}
+.claims-summary-table th,.claims-summary-table td{padding:10px 6px;font-size:11px;white-space:normal;overflow-wrap:anywhere}
+.claims-summary-table th:first-child,.claims-summary-table td:first-child{width:40%}
+.claims-summary-table th:nth-child(2),.claims-summary-table td:nth-child(2){width:15%}
+.claims-summary-table th:nth-child(3),.claims-summary-table td:nth-child(3),
+.claims-summary-table th:nth-child(4),.claims-summary-table td:nth-child(4){width:22.5%}
+@media(max-width:600px){.claims-summary-table th,.claims-summary-table td{padding:9px 4px;font-size:10px}}
