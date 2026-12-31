@@ -105,38 +105,45 @@ function indexComponents(rows, month) {
 }
 function renderSalary(earnings, deductions, summary, fy) {
   const salaryRows=document.querySelector("#salary-rows");
-  const months=[...new Set(summary.filter(r=>r.financial_year===fy).map(r=>r.month))].sort();
+  const summaries=summary.filter(r=>r.financial_year===fy);
+  const months=[...new Set(summaries.map(r=>r.month))].sort();
   if (!months.length) {
-    salaryRows.innerHTML='<tr><td colspan="10" class="empty">No payroll summary records found for this financial year.</td></tr>';
+    salaryRows.innerHTML='<tr><td colspan="2" class="empty">No payroll summary records found for this financial year.</td></tr>';
     return;
   }
-  const summaries=summary.filter(r=>r.financial_year===fy);
+  const summaryByMonth=Object.fromEntries(summaries.map(r=>[r.month,r]));
+  const earningByMonth=Object.fromEntries(months.map(m=>[m,indexComponents(earnings,m)]));
+  const deductionByMonth=Object.fromEntries(months.map(m=>[m,indexComponents(deductions,m)]));
+  const value=(v)=>v==null||v===""?"—":money(v);
+  const hplDeduction=m=>Number(deductionByMonth[m]["HPL Deduction Current"]||deductionByMonth[m]["HPL Deduction"]||0);
+  const rows=[
+    {label:"Original Basic",get:m=>value(earningByMonth[m]["Basic"])},
+    {label:"Basic Pay",get:m=>{
+      const original=Number(earningByMonth[m]["Basic"]||0);
+      return value(original-hplDeduction(m));
+    }},
+    {label:"DA (%)",get:m=>{
+      const basic=Number(earningByMonth[m]["Basic"]||0), da=Number(earningByMonth[m]["DA"]||0);
+      return basic?((da/basic)*100).toFixed(1)+"%":"—";
+    }},
+    {label:"DA",get:m=>value(earningByMonth[m]["DA"])},
+    {label:"CA Allowance",get:m=>value(earningByMonth[m]["CA Allowance"])},
+    {label:"NE Allowance",get:m=>value(earningByMonth[m]["NE Allowance"])},
+    {label:"Shift Allowance",get:m=>value(earningByMonth[m]["Shift Allowance"])},
+    {label:"EPF",get:m=>value(deductionByMonth[m]["EPF"])},
+    {label:"VPF",get:m=>value(deductionByMonth[m]["VPF"])},
+    {label:"HPL Deduction",get:m=>value(hplDeduction(m))},
+    {label:"Gross Pay",get:m=>value(summaryByMonth[m]?.gross_pay),total:true},
+    {label:"Total Deduction",get:m=>value(summaryByMonth[m]?.total_deduction),total:true},
+    {label:"Net Pay",get:m=>value(summaryByMonth[m]?.net_pay),total:true}
+  ];
+  salaryRows.innerHTML=rows.map(row=>`<tr class="${row.total?"salary-total-row":""}"><th scope="row">${escapeHTML(row.label)}</th>${months.map(month=>`<td>${row.get(month)}</td>`).join("")}</tr>`).join("");
   const total=key=>summaries.reduce((sum,r)=>sum+(Number(r[key])||0),0);
   document.querySelector("#annual-gross").textContent=money(total("gross_pay"));
   document.querySelector("#annual-deductions").textContent=money(total("total_deduction"));
   document.querySelector("#annual-net").textContent=money(total("net_pay"));
-  salaryRows.innerHTML=months.map(month=>{
-    const e=indexComponents(earnings,month), d=indexComponents(deductions,month);
-    const s=summaries.find(r=>r.month===month)||{};
-    const rate=(name)=> {
-      const amount=Number(e[name]||0), basic=Number(e["Basic"]||0);
-      return basic ? `${(amount/basic*100).toFixed(1)}%` : "—";
-    };
-    return `<tr>
-      <td>${escapeHTML(monthLabel(month))}</td>
-      <td>${money(e["Basic"])}</td>
-      <td>${rate("DA")}</td>
-      <td>${money(e["DA"])}</td>
-      <td>${money(e["CA Allowance"])}</td>
-      <td>${money(e["Shift Allowance"])}</td>
-      <td>${money(d["EPF"])}</td>
-      <td>${money(d["VPF"])}</td>
-      <td>${money(d["HPL Deduction Current"])}</td>
-      <td>${money(s.net_pay)}</td>
-    </tr>`;
-  }).join("");
   document.querySelector("#salary-data-status").textContent =
-    `Loaded ${months.length} monthly payroll records from private R2 storage for FY ${fy}. Figures are source records, not recalculated estimates.`;
+    `Loaded ${months.length} monthly payroll records from private R2 storage for FY ${fy}. Figures are source records, with Basic Pay shown after HPL deduction.`;
 }
 
 function renderBenefitValues(rows, fy) {
