@@ -591,11 +591,19 @@ async function init() {
   const status=document.querySelector("#salary-data-status");
   try {
     status.textContent="Authenticating and loading private salary records…";
-    const [earnings,deductionsData,payroll] = await Promise.all([
-      loadR2CSV("monthly_earnings"),
-      loadR2CSV("monthly_deductions"),
-      loadR2CSV("monthly_payroll_summary")
-    ]);
+    const salaryRecords = await loadR2CSV("salary_records");
+    const earnings = salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="EARNING")
+      .map(r=>({financial_year:r.financial_year,month:r.month,component:r.component,amount:r.amount}));
+    const deductionsData = salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="DEDUCTION")
+      .map(r=>({financial_year:r.financial_year,month:r.month,component:r.component,amount:r.amount}));
+    const summaryMap = new Map();
+    for (const r of salaryRecords.filter(x=>String(x.record_type||"").trim().toUpperCase()==="SUMMARY")) {
+      const key=r.financial_year+"|"+r.month;
+      if(!summaryMap.has(key)) summaryMap.set(key,{financial_year:r.financial_year,month:r.month});
+      summaryMap.get(key)[String(r.component||"").trim()] = r.amount;
+    }
+    const payroll = [...summaryMap.values()];
+    if(!salaryRecords.length) throw new Error("The consolidated salary CSV is empty or has no readable records.");
     window.__salaryR2Data={earnings,deductions:deductionsData,payroll};
     const accommodationRows=await loadLocalCSV("data/configuration/accommodation.csv");
     renderCTC(earnings,accommodationRows);
