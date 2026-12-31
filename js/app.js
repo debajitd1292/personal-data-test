@@ -466,6 +466,36 @@ async function loadAttendanceData(){
   }
 }
 
+function renderCTC(earnings, accommodationRows) {
+  const basicRows=earnings.filter(r=>String(r.component||'').trim().toLowerCase()==='basic' && Number.isFinite(Number(r.amount)) && Number(r.amount)>0 && /^\\d{4}-\\d{2}$/.test(String(r.month||''))).sort((a,b)=>a.month.localeCompare(b.month));
+  if(!basicRows.length){document.querySelector('#ctc-status').textContent='No Basic value found in payslip records.';document.querySelector('#ctc-rows').innerHTML='<tr><td colspan="4" class="empty">A Basic component is not available in the loaded payslip data.</td></tr>';return;}
+  const latest=basicRows[basicRows.length-1], basic=Number(latest.amount);
+  const monthEarnings=earnings.filter(r=>r.month===latest.month);
+  const daRow=monthEarnings.find(r=>String(r.component||'').trim().toLowerCase()==='da');
+  const da=daRow?Number(daRow.amount)||0:0, daRate=basic?da/basic:0;
+  const monthDate=new Date(Number(latest.month.slice(0,4)),Number(latest.month.slice(5,7))-1,1);
+  const modeRow=accommodationRows.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=monthDate;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From)).at(-1);
+  const mode=String(modeRow?.Mode||'LEASE').toUpperCase(), base=basic+da;
+  const rows=[
+    ['Basic','Latest payslip',basic],['DA',(daRate*100).toFixed(2)+'% of Basic',da],['NE Allowance','10% of Basic',basic*.10],
+    ['HRA',mode==='HRA'?'9% of Basic':'Not applicable in Lease mode',mode==='HRA'?basic*.09:0],
+    ['HRR',mode==='HRA'?'2.5% of Basic':'Not applicable in Lease mode',mode==='HRA'?basic*.025:0],
+    ['Lease','0 in source CTC workbook',0],['Cafeteria Allowance','35% of Basic',basic*.35],['CMER','90 litres × ₹100 per litre',9000],
+    ['Shift Allowance','Workbook monthly estimate',2700],['C Off Encashment','26 days × (Basic + DA) ÷ 360',base*26/360],
+    ['PF Contribution by Employer','12% of Basic + DA',base*.12],['Performance Related Pay','₹2,00,000 per year',200000/12],
+    ['Telephone Bill Reimbursement','₹12,000 per year',12000/12],['Spectacle Reimbursement','₹32,000 per 4 years',32000/48],
+    ['Briefcase Reimbursement','₹2,500 per 4 years',2500/48],['Mobile Handset Reimbursement','₹18,000 per 2 years',18000/24],
+    ['Light Refreshment Reimbursement','₹5,000 per year',5000/12],['Out of Pocket Expenditure','₹4,000 per month (maximum)',4000],
+    ['EL Encashment','30 days × (Basic + DA) ÷ 360',base*30/360],['Defined Contribution Pension Scheme','4% of Basic + DA',base*.04],
+    ['Post Retirement Medical Scheme','2% of Basic + DA',base*.02]
+  ];
+  const total=rows.reduce((sum,row)=>sum+row[2],0), fmt=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+  document.querySelector('#ctc-basic').textContent=fmt(basic);document.querySelector('#ctc-basic-month').textContent=monthLabel(latest.month);
+  document.querySelector('#ctc-monthly-total').textContent=fmt(total);document.querySelector('#ctc-annual-total').textContent=fmt(total*12);
+  document.querySelector('#ctc-status').textContent='Based on '+monthLabel(latest.month)+' payslip · '+mode+' mode';
+  document.querySelector('#ctc-rows').innerHTML=rows.map(row=>'<tr><th scope="row">'+escapeHTML(row[0])+'</th><td>'+escapeHTML(row[1])+'</td><td>'+fmt(row[2])+'</td><td>'+fmt(row[2]*12)+'</td></tr>').join('')+'<tr class="ctc-total-row"><th colspan="2">Total quantified CTC</th><td>'+fmt(total)+'</td><td>'+fmt(total*12)+'</td></tr><tr><th scope="row">Medical Reimbursement</th><td>Unlimited per year</td><td colspan="2">Not quantified</td></tr>';
+}
+
 async function init() {
   const fySelect=document.querySelector("#fy-select");
   FY_LIST.forEach(fy=>{const option=document.createElement("option");option.value=fy;option.textContent=`FY ${fy}`;fySelect.append(option);});
@@ -507,6 +537,8 @@ async function init() {
       loadR2CSV("monthly_payroll_summary")
     ]);
     window.__salaryR2Data={earnings,deductions:deductionsData,payroll};
+    const accommodationRows=await loadLocalCSV("data/configuration/accommodation.csv");
+    renderCTC(earnings,accommodationRows);
     renderSalary(earnings,deductionsData,payroll,fySelect.value);
     fySelect.addEventListener("change",()=>renderSalary(earnings,deductionsData,payroll,fySelect.value));
   } catch(error) {
