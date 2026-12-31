@@ -419,6 +419,33 @@ function renderAttendance(year,month){
 
   document.querySelector("#attendance-status").textContent=`${daily.length} daily records · ${year}`;
 }
+async function loadRegularizationData(){
+  const status=document.querySelector("#regularization-status");
+  try{
+    const [late,records]=await Promise.all([
+      loadR2CSV("late_punch_records"),
+      loadR2CSV("attendance_regularization_records")
+    ]);
+    const lateSorted=[...late].sort((a,b)=>parseDate(b.date)-parseDate(a.date));
+    const recordsSorted=[...records].sort((a,b)=>parseDate(b.date)-parseDate(a.date));
+    const lateCount=late.filter(r=>String(r.in_out||"").trim().toLowerCase()==="in late").length;
+    const earlyCount=late.filter(r=>String(r.in_out||"").trim().toLowerCase()==="out early").length;
+    document.querySelector("#late-arrival-count").textContent=String(lateCount);
+    document.querySelector("#early-exit-count").textContent=String(earlyCount);
+    document.querySelector("#regularization-count").textContent=String(records.length);
+    document.querySelector("#late-punch-count").textContent=late.length+" records";
+    document.querySelector("#attendance-regularization-count").textContent=records.length+" records";
+    document.querySelector("#late-punch-rows").innerHTML=lateSorted.length?lateSorted.map(r=>"<tr><td>"+escapeHTML(r.sl_no||"—")+"</td><td>"+escapeHTML(r.date||"—")+"</td><td>"+escapeHTML(r.shift||"—")+"</td><td>"+escapeHTML(r.in_out||"—")+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No late punch or early exit records.</td></tr>';
+    document.querySelector("#attendance-regularization-rows").innerHTML=recordsSorted.length?recordsSorted.map(r=>"<tr><td>"+escapeHTML(r.sl_no||"—")+"</td><td>"+escapeHTML(r.date||"—")+"</td><td>"+escapeHTML(r.reason||"—")+"</td><td>"+escapeHTML(r.status||"—")+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No attendance regularization records.</td></tr>';
+    status.textContent=late.length+" punch records · "+records.length+" regularization records";
+  }catch(error){
+    console.error("Regularization R2 load failed",error);
+    status.textContent="Could not load Regularization: "+error.message;
+    document.querySelector("#late-punch-rows").innerHTML='<tr><td colspan="4" class="empty">Late punch data unavailable. Check Access and Worker allowlist.</td></tr>';
+    document.querySelector("#attendance-regularization-rows").innerHTML='<tr><td colspan="4" class="empty">Regularization data unavailable. Check Access and Worker allowlist.</td></tr>';
+  }
+}
+
 async function loadAttendanceData(){
   const status=document.querySelector("#attendance-status");
   try{
@@ -468,6 +495,7 @@ async function init() {
   if(mode) document.querySelector("#accommodation-mode").textContent=mode.Mode;
 
   loadAttendanceData();
+  loadRegularizationData();
   loadClaimsData();
 
   const status=document.querySelector("#salary-data-status");
