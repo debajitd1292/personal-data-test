@@ -151,3 +151,11 @@ body.page-attendance #page-subtitle{display:none}
 .claims-summary-table th:first-child,.claims-summary-table td:first-child,.claims-detail-table th:first-child,.claims-detail-table td:first-child{text-align:left}
 .claims-metrics .metric strong{font-size:23px}
 @media(max-width:600px){.claims-filter{justify-content:stretch}.claims-filter>div,.claims-filter select{width:100%}.claims-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.claims-metrics .metric{padding:10px 7px}.claims-metrics .metric span{font-size:9px}.claims-metrics .metric strong{font-size:16px}}
+
+
+/* Regularization records */
+.regularization-table{min-width:650px!important}
+.regularization-table th,.regularization-table td{text-align:center}
+.regularization-table td:nth-child(3){white-space:normal;min-width:220px}
+.regularization-metrics .metric strong{font-size:clamp(18px,4vw,25px)}
+@media(max-width:600px){.regularization-metrics{gap:6px}.regularization-metrics .metric{padding:10px 7px}.regularization-metrics .metric span{font-size:9px}.regularization-metrics .metric strong{font-size:18px}}
