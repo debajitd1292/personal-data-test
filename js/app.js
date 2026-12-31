@@ -212,6 +212,49 @@ function renderBenefits(data, fy) {
 
 
 
+function claimDateDisplay(value){return String(value||"").trim()||"Not Recorded";}
+function claimFYMatch(row,fy){return fy==="ALL" || String(row.financial_year||"Pending")===fy;}
+function claimNumber(value){const n=Number(value);return value==null||value===""||!Number.isFinite(n)?0:n;}
+function renderClaims(data,fy){
+  const medical=data.medical.filter(r=>claimFYMatch(r,fy));
+  const other=data.other.filter(r=>claimFYMatch(r,fy));
+  const all=medical.concat(other);
+  const claimed=all.reduce((n,r)=>n+claimNumber(r.claimed_amount),0);
+  const reimbursed=all.reduce((n,r)=>n+claimNumber(r.reimbursed_amount),0);
+  document.querySelector("#claims-total-claimed").textContent=money(claimed);
+  document.querySelector("#claims-total-reimbursed").textContent=money(reimbursed);
+  document.querySelector("#claims-pending-count").textContent=String(all.filter(r=>!r.reimbursement_date||r.financial_year==="Pending").length);
+  const categories=new Map();
+  for(const r of all){const name=r.category||"Medical";if(!categories.has(name))categories.set(name,{count:0,claimed:0,reimbursed:0});const x=categories.get(name);x.count++;x.claimed+=claimNumber(r.claimed_amount);x.reimbursed+=claimNumber(r.reimbursed_amount);}
+  const summary=[...categories.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  document.querySelector("#claims-category-summary").innerHTML=summary.length?summary.map(([name,x])=>"<tr><td>"+escapeHTML(name)+"</td><td>"+x.count+"</td><td>"+money(x.claimed)+"</td><td>"+money(x.reimbursed)+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No claim records for this selection.</td></tr>';
+  document.querySelector("#medical-count").textContent=medical.length+" records";
+  document.querySelector("#medical-claims-rows").innerHTML=medical.length?medical.map(r=>"<tr><td>"+escapeHTML(r.particulars||"—")+"</td><td>"+escapeHTML(claimDateDisplay(r.claim_date))+"</td><td>"+escapeHTML(claimDateDisplay(r.reimbursement_date))+"</td><td>"+money(r.claimed_amount)+"</td><td>"+money(r.reimbursed_amount)+"</td><td>"+escapeHTML(r.financial_year||"Pending")+"</td></tr>").join(""):'<tr><td colspan="6" class="empty">No medical claims for this financial year.</td></tr>';
+  document.querySelector("#other-claims-count").textContent=other.length+" records";
+  document.querySelector("#other-claims-rows").innerHTML=other.length?other.map(r=>"<tr><td>"+escapeHTML(r.category||"—")+"</td><td>"+escapeHTML(r.item_or_particulars||r.slab_or_period||"—")+"</td><td>"+escapeHTML(claimDateDisplay(r.claim_date))+"</td><td>"+escapeHTML(claimDateDisplay(r.reimbursement_date))+"</td><td>"+money(r.claimed_amount)+"</td><td>"+money(r.reimbursed_amount)+"</td><td>"+escapeHTML(r.financial_year||"Pending")+"</td></tr>").join(""):'<tr><td colspan="7" class="empty">No other claims for this financial year.</td></tr>';
+  document.querySelector("#claim-eligibility-rows").innerHTML=data.eligibility.length?data.eligibility.map(r=>{const d=parseDate(r.next_eligible_date),today=new Date();today.setHours(0,0,0,0);const days=d?Math.max(0,Math.ceil((d-today)/86400000)):null;return "<tr><td>"+escapeHTML(r.category||"—")+"</td><td>"+escapeHTML(claimDateDisplay(r.last_claimed_date))+"</td><td>"+escapeHTML(claimDateDisplay(r.next_eligible_date))+"</td><td>"+money(r.eligible_amount)+"</td><td>"+money(r.balance_amount)+"</td><td>"+(days===null?"—":days)+"</td></tr>";}).join(""):'<tr><td colspan="6" class="empty">No eligibility records.</td></tr>';
+  document.querySelector("#ppe-count").textContent=data.ppe.length+" records";
+  document.querySelector("#ppe-records-rows").innerHTML=data.ppe.length?data.ppe.map(r=>"<tr><td>"+escapeHTML(r.category||"—")+"</td><td>"+escapeHTML(r.item||"—")+"</td><td>"+escapeHTML(r.year||"Not Recorded")+"</td><td>"+escapeHTML(claimDateDisplay(r.record_date))+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No PPE records.</td></tr>';
+  const coupons=data.coupons.filter(r=>claimFYMatch(r,fy));
+  document.querySelector("#gift-coupons-count").textContent=coupons.length+" records";
+  document.querySelector("#gift-coupons-rows").innerHTML=coupons.length?coupons.map(r=>"<tr><td>"+escapeHTML(claimDateDisplay(r.date))+"</td><td>"+escapeHTML(r.occasion||"—")+"</td><td>"+escapeHTML(r.shop_or_issuer||"—")+"</td><td>"+money(r.amount)+"</td><td>"+escapeHTML(r.financial_year||"—")+"</td></tr>").join(""):'<tr><td colspan="5" class="empty">No Gift Coupon records for this financial year.</td></tr>';
+  const gifts=data.gifts.filter(r=>claimFYMatch(r,fy));
+  document.querySelector("#non-cash-gifts-count").textContent=gifts.length+" records";
+  document.querySelector("#non-cash-gifts-rows").innerHTML=gifts.length?gifts.map(r=>"<tr><td>"+escapeHTML(claimDateDisplay(r.date))+"</td><td>"+escapeHTML(r.occasion||"—")+"</td><td>"+escapeHTML(r.gift||"—")+"</td><td>"+escapeHTML(r.financial_year||"—")+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No non-cash Gift records for this financial year.</td></tr>';
+  document.querySelector("#claims-status").textContent=(medical.length+other.length)+" reimbursement claims · "+data.ppe.length+" PPE · "+(coupons.length+gifts.length)+" gifts";
+}
+async function loadClaimsData(){
+  const status=document.querySelector("#claims-status");
+  try{
+    const [medical,other,eligibility,ppe,coupons,gifts]=await Promise.all([loadR2CSV("medical_claims"),loadR2CSV("other_claims"),loadR2CSV("claim_eligibility"),loadR2CSV("ppe_records"),loadR2CSV("gift_coupons"),loadR2CSV("non_cash_gifts")]);
+    window.__claimsR2Data={medical,other,eligibility,ppe,coupons,gifts};
+    const select=document.querySelector("#claims-fy-select");
+    const years=[...new Set([...medical,...other,...coupons,...gifts].map(r=>r.financial_year).filter(Boolean).filter(y=>y!=="Pending"))].sort().reverse();
+    select.innerHTML='<option value="ALL">All financial years</option>'+years.map(y=>'<option value="'+escapeHTML(y)+'">'+escapeHTML(y)+'</option>').join("")+'<option value="Pending">Pending reimbursement date</option>';
+    select.value="ALL";renderClaims(window.__claimsR2Data,select.value);
+    select.addEventListener("change",()=>renderClaims(window.__claimsR2Data,select.value));
+  }catch(error){console.error("Claims R2 load failed",error);status.textContent="Could not load Claims: "+error.message;for(const id of ["claims-category-summary","medical-claims-rows","other-claims-rows","claim-eligibility-rows","ppe-records-rows","gift-coupons-rows","non-cash-gifts-rows"])document.querySelector("#"+id).innerHTML='<tr><td colspan="7" class="empty">Claims data unavailable. Check R2 object names and Worker allowlist.</td></tr>';}
+}
 function taxAmount(value) {
   if (value === "" || value == null) return "—";
   const n = Number(value);
@@ -423,6 +466,7 @@ async function init() {
   if(mode) document.querySelector("#accommodation-mode").textContent=mode.Mode;
 
   loadAttendanceData();
+  loadClaimsData();
 
   const status=document.querySelector("#salary-data-status");
   try {
