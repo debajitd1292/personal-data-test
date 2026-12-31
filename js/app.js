@@ -367,11 +367,11 @@ function renderAttendance(year,month){
     const hasClosing=group.some(r=>r.closing_balance!=="");
     const ok=!hasClosing?null:Math.abs(expected-closing)<0.011;
     const name=LEAVE_NAMES[code]||code;
-    return `<tr><td><strong>${escapeHTML(code)}</strong><small class="table-subtext">${escapeHTML(name)}</small></td><td>${leaveDisplay(opening)}</td><td>${generated===0?"—":leaveDisplay(generated)}</td><td>${lapsed===0?"—":leaveDisplay(lapsed)}</td><td>${leaveDisplay(consumed)}</td><td>${leaveDisplay(closing)}</td><td>${ok===null?"—":ok?"OK":"Review"}</td></tr>`;
+    return `<tr><td><strong>${escapeHTML(code)}</strong></td><td>${leaveDisplay(opening)}</td><td>${generated===0?"—":leaveDisplay(generated)}</td><td>${lapsed===0?"—":leaveDisplay(lapsed)}</td><td>${leaveDisplay(consumed)}</td><td>${leaveDisplay(closing)}</td></tr>`;
   }).join("");
   document.querySelector("#attendance-leave-summary").innerHTML=leaveHTML;
-  const note=cycle.missing.length? `Allowance cycle is incomplete because attendance file(s) for ${cycle.missing.join(", ")} are not loaded.` : "Allowance is calculated from the 21st of the previous month through the 20th of the selected month. Calendar display remains month-wise.";
-  document.querySelector("#attendance-validation").textContent=note;
+
+
   document.querySelector("#attendance-status").textContent=`${daily.length} daily records · ${year}`;
 }
 async function loadAttendanceData(){
