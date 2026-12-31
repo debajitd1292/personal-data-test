@@ -54,3 +54,26 @@
 .calendar-code-badge.shift-unrecorded{background:#edf1f5;color:#9aa5b1}
 .calendar-day.shift-A,.calendar-day.shift-B,.calendar-day.shift-C,.calendar-day.shift-leave,.calendar-day.shift-other{background:#f7f9fc;border-color:#e7edf3}
 @media(max-width:600px){.calendar-day{min-height:61px;padding:5px 2px}.calendar-code-badge{width:27px;height:27px;font-size:11px}}
+
+
+/* Bottom floating navigation inspired by the PPU app */
+.sidebar{display:none}
+.main-content{margin-left:0;max-width:1600px;margin-right:auto;margin-left:auto;padding-bottom:112px}
+.bottom-nav{position:fixed;z-index:20;left:50%;bottom:14px;transform:translateX(-50%);width:min(760px,calc(100% - 28px));display:flex;justify-content:space-around;align-items:stretch;gap:4px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));margin:0;border:1px solid #dce5ee;border-radius:30px;background:rgba(255,255,255,.96);box-shadow:0 8px 30px rgba(16,36,58,.2);backdrop-filter:blur(14px);overflow-x:auto;scrollbar-width:none}
+.bottom-nav::-webkit-scrollbar{display:none}
+.bottom-nav .tab{display:flex;flex:1 0 82px;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 5px;border:0;border-radius:22px;color:#647386;font-size:10px;font-weight:700;line-height:1.15;white-space:nowrap}
+.bottom-nav .tab svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bottom-nav .tab.active{background:#e8f1fb;color:#075da8}
+.bottom-nav .tab span{display:block}
+body.page-attendance .period-banner,body.page-attendance .toolbar{display:none}
+body.page-attendance .topbar{margin-bottom:20px}
+body.page-attendance .main-content{padding-top:24px}
+@media(min-width:851px){.main-content{padding-left:38px;padding-right:38px}.bottom-nav{bottom:18px}}
+@media(max-width:600px){.main-content{padding:18px 12px 118px}.bottom-nav{bottom:8px;width:calc(100% - 18px);padding:7px 6px calc(7px + env(safe-area-inset-bottom));border-radius:28px}.bottom-nav .tab{flex-basis:65px;padding:7px 3px;font-size:9px}.bottom-nav .tab svg{width:20px;height:20px}.topbar{margin-bottom:18px}}
+/* Shift palette aligned with PPU dashboard: A purple, B orange, C blue, Rest/Off green, Leave yellow */
+.shift-dot.shift-A{background:#9333ea}.shift-dot.shift-B{background:#e87900}.shift-dot.shift-C{background:#1769d2}.shift-dot.shift-leave{background:#facc15}.shift-dot.shift-other{background:#64748b}
+.calendar-code-badge.shift-A{background:#a52be0;color:#fff;box-shadow:0 2px 7px #9333ea38}
+.calendar-code-badge.shift-B{background:#ed8500;color:#fff;box-shadow:0 2px 7px #e8790038}
+.calendar-code-badge.shift-C{background:#1769d2;color:#fff;box-shadow:0 2px 7px #1769d238}
+.calendar-code-badge.shift-leave{background:#facc15;color:#523600;box-shadow:0 2px 7px #d6a90038}
+.calendar-code-badge.shift-other{background:#087a35;color:#fff;box-shadow:0 2px 7px #087a3538}
