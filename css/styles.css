@@ -136,3 +136,5 @@ body.page-attendance .main-content{padding-top:24px}
  .attendance-metrics .metric strong{font-size:clamp(15px,4vw,20px)}
  .attendance-summary-table th,.attendance-summary-table td{padding:9px 6px;font-size:11px}
 }
+
+body.page-attendance #page-subtitle{display:none}
