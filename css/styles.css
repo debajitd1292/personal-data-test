@@ -104,3 +104,8 @@ body.page-attendance .main-content{padding-top:24px}
 .monthly-claims-table tbody th{text-align:left;font-weight:650}
 .monthly-claims-table td{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.pay-annual-metrics{gap:6px}.pay-annual-metrics .metric{padding:11px 8px;border-radius:14px}.pay-annual-metrics .metric span{font-size:9px}.pay-annual-metrics .metric strong{font-size:clamp(14px,3.8vw,19px)}.monthly-claims-table th,.monthly-claims-table td{font-size:11px;padding:9px 5px}}
+
+/* Center monthly claim amounts and distinguish computed totals */
+.monthly-claims-table thead th:nth-child(2),.monthly-claims-table thead th:nth-child(3),
+.monthly-claims-table tbody td:nth-child(2),.monthly-claims-table tbody td:nth-child(3){text-align:center}
+.monthly-claims-table .claims-total-row th,.monthly-claims-table .claims-total-row td{font-weight:800;background:#eaf1f8;border-top:2px solid #cbd8e5}
