@@ -1,4 +1,4 @@
-const FY_LIST = ["2025-26", "2024-25", "2023-24", "2022-23", "2021-22", "2020-21", "2019-20", "2018-19", "2017-18", "2016-17", "2015-16", "2014-15", "2013-14"];
+const FY_LIST = ["2026-27", "2025-26", "2024-25", "2023-24", "2022-23", "2021-22", "2020-21", "2019-20", "2018-19", "2017-18", "2016-17", "2015-16", "2014-15", "2013-14"];
 const API_BASE = "https://personal-data-api.debajit-das.workers.dev";
 
 function parseCSV(text) {
@@ -419,28 +419,47 @@ function renderAttendance(year,month){
 
   document.querySelector("#attendance-status").textContent=`${daily.length} daily records · ${year}`;
 }
+function recordDate(value){
+  const raw=String(value||"").trim();
+  let m=raw.match(/^(\\d{1,2})-(\\d{1,2})-(\\d{4})$/);
+  if(m) return new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));
+  m=raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+  if(m) return new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));
+  return null;
+}
+function recordFinancialYear(value){
+  const d=recordDate(value);
+  if(!d||Number.isNaN(d.getTime())) return "";
+  const start=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;
+  return String(start)+"-"+String(start+1).slice(-2);
+}
+function renderRegularizationData(data,fy){
+  const late=data.late.filter(r=>recordFinancialYear(r.date)===fy);
+  const records=data.records.filter(r=>recordFinancialYear(r.date)===fy);
+  const lateSorted=[...late].sort((a,b)=>(recordDate(b.date)||0)-(recordDate(a.date)||0));
+  const recordsSorted=[...records].sort((a,b)=>(recordDate(b.date)||0)-(recordDate(a.date)||0));
+  const lateCount=late.filter(r=>String(r.in_out||"").trim().toLowerCase()==="in late").length;
+  const earlyCount=late.filter(r=>String(r.in_out||"").trim().toLowerCase()==="out early").length;
+  document.querySelector("#late-arrival-count").textContent=String(lateCount);
+  document.querySelector("#early-exit-count").textContent=String(earlyCount);
+  document.querySelector("#regularization-count").textContent=String(records.length);
+  document.querySelector("#late-punch-count").textContent=late.length+" records";
+  document.querySelector("#attendance-regularization-count").textContent=records.length+" records";
+  document.querySelector("#late-punch-rows").innerHTML=lateSorted.length?lateSorted.map(r=>"<tr><td>"+escapeHTML(r.sl_no||"—")+"</td><td>"+escapeHTML(r.date||"—")+"</td><td>"+escapeHTML(r.shift||"—")+"</td><td>"+escapeHTML(r.in_out||"—")+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No late punch or early exit records for FY '+escapeHTML(fy)+'.</td></tr>';
+  document.querySelector("#attendance-regularization-rows").innerHTML=recordsSorted.length?recordsSorted.map(r=>"<tr><td>"+escapeHTML(r.sl_no||"—")+"</td><td>"+escapeHTML(r.date||"—")+"</td><td>"+escapeHTML(r.reason||"—")+"</td><td>"+escapeHTML(r.status||"—")+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No attendance regularization records for FY '+escapeHTML(fy)+'.</td></tr>';
+  document.querySelector("#regularization-status").textContent=late.length+" punch records · "+records.length+" requests · FY "+fy;
+}
 async function loadRegularizationData(){
   const status=document.querySelector("#regularization-status");
   try{
-    const [late,records]=await Promise.all([
-      loadR2CSV("late_punch_records"),
-      loadR2CSV("attendance_regularization_records")
-    ]);
-    const lateSorted=[...late].sort((a,b)=>parseDate(b.date)-parseDate(a.date));
-    const recordsSorted=[...records].sort((a,b)=>parseDate(b.date)-parseDate(a.date));
-    const lateCount=late.filter(r=>String(r.in_out||"").trim().toLowerCase()==="in late").length;
-    const earlyCount=late.filter(r=>String(r.in_out||"").trim().toLowerCase()==="out early").length;
-    document.querySelector("#late-arrival-count").textContent=String(lateCount);
-    document.querySelector("#early-exit-count").textContent=String(earlyCount);
-    document.querySelector("#regularization-count").textContent=String(records.length);
-    document.querySelector("#late-punch-count").textContent=late.length+" records";
-    document.querySelector("#attendance-regularization-count").textContent=records.length+" records";
-    document.querySelector("#late-punch-rows").innerHTML=lateSorted.length?lateSorted.map(r=>"<tr><td>"+escapeHTML(r.sl_no||"—")+"</td><td>"+escapeHTML(r.date||"—")+"</td><td>"+escapeHTML(r.shift||"—")+"</td><td>"+escapeHTML(r.in_out||"—")+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No late punch or early exit records.</td></tr>';
-    document.querySelector("#attendance-regularization-rows").innerHTML=recordsSorted.length?recordsSorted.map(r=>"<tr><td>"+escapeHTML(r.sl_no||"—")+"</td><td>"+escapeHTML(r.date||"—")+"</td><td>"+escapeHTML(r.reason||"—")+"</td><td>"+escapeHTML(r.status||"—")+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No attendance regularization records.</td></tr>';
-    status.textContent=late.length+" punch records · "+records.length+" regularization records";
+    const [late,records]=await Promise.all([loadR2CSV("late_punch_records"),loadR2CSV("attendance_regularization_records")]);
+    window.__regularizationR2Data={late,records};
+    const fySelect=document.querySelector("#fy-select");
+    renderRegularizationData(window.__regularizationR2Data,fySelect.value);
+    fySelect.addEventListener("change",()=>renderRegularizationData(window.__regularizationR2Data,fySelect.value));
   }catch(error){
-    console.error("Regularization R2 load failed",error);
-    status.textContent="Could not load Regularization: "+error.message;
+    console.error("Punch R2 load failed",error);
+    status.textContent="Could not load Punch: "+error.message;
     document.querySelector("#late-punch-rows").innerHTML='<tr><td colspan="4" class="empty">Late punch data unavailable. Check Access and Worker allowlist.</td></tr>';
     document.querySelector("#attendance-regularization-rows").innerHTML='<tr><td colspan="4" class="empty">Regularization data unavailable. Check Access and Worker allowlist.</td></tr>';
   }
@@ -499,7 +518,7 @@ function renderCTC(earnings, accommodationRows) {
 async function init() {
   const fySelect=document.querySelector("#fy-select");
   FY_LIST.forEach(fy=>{const option=document.createElement("option");option.value=fy;option.textContent=`FY ${fy}`;fySelect.append(option);});
-  fySelect.value="2025-26";
+  const now=new Date(); const currentFY=now.getMonth()>=3?now.getFullYear():now.getFullYear()-1; fySelect.value=String(currentFY)+"-"+String(currentFY+1).slice(-2);
   document.querySelectorAll(".tab, [data-tab-nav]").forEach(button=>button.addEventListener("click",event=>{
     if (button.matches("[data-tab-nav]")) event.preventDefault();
     const tab=button.dataset.tab || button.dataset.tabNav;
