@@ -467,7 +467,7 @@ async function loadAttendanceData(){
 }
 
 function renderCTC(earnings, accommodationRows) {
-  const basicRows=earnings.filter(r=>String(r.component||'').trim().toLowerCase()==='basic' && Number.isFinite(Number(r.amount)) && Number(r.amount)>0 && /^\\d{4}-\\d{2}$/.test(String(r.month||''))).sort((a,b)=>a.month.localeCompare(b.month));
+  const basicRows=earnings.filter(r=>String(r.component||'').trim().toLowerCase()==='basic' && Number.isFinite(Number(r.amount)) && Number(r.amount)>0 && /^\d{4}-\d{2}$/.test(String(r.month||''))).sort((a,b)=>a.month.localeCompare(b.month));
   if(!basicRows.length){document.querySelector('#ctc-status').textContent='No Basic value found in payslip records.';document.querySelector('#ctc-rows').innerHTML='<tr><td colspan="4" class="empty">A Basic component is not available in the loaded payslip data.</td></tr>';return;}
   const latest=basicRows[basicRows.length-1], basic=Number(latest.amount);
   const monthEarnings=earnings.filter(r=>r.month===latest.month);
