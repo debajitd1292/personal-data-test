@@ -380,6 +380,12 @@ async function init() {
     document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));
     document.querySelectorAll(".nav-item").forEach(x=>x.classList.toggle("active",x.dataset.tabNav===tab || (!x.dataset.tabNav && tab==="salary" && x.getAttribute("href")==="#payslips")));
     document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===`panel-${tab}`));
+    document.body.classList.toggle("page-attendance",tab==="attendance");
+    const activeButton=document.querySelector(`.bottom-nav [data-tab="${tab}"]`);
+    if(activeButton){
+      document.querySelector("#page-title").textContent=activeButton.dataset.pageTitle;
+      document.querySelector("#page-subtitle").textContent=activeButton.dataset.pageSubtitle;
+    }
   }));
   const [da,allowances,deductions] = await Promise.all([
     loadLocalCSV("data/configuration/da_rate.csv"),
