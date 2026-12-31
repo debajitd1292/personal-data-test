@@ -228,7 +228,21 @@ function renderClaims(data,fy){
   document.querySelector("#claims-pending-count").textContent=String(all.filter(r=>!r.reimbursement_date||claimRecordFY(r)==="Pending").length);
   const categories=new Map();
   for(const r of all){const name=r.category||"Medical";if(!categories.has(name))categories.set(name,{count:0,claimed:0,reimbursed:0});const x=categories.get(name);x.count++;x.claimed+=claimNumber(r.claimed_amount);x.reimbursed+=claimNumber(r.reimbursed_amount);}
-  const summary=[...categories.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const categorySequence=["Medical","Spectacles","Mobile Handset","Briefcase","Stationary","6.10.C.i","6.10.C.ii","Miscellaneous","Tour"];
+  const categoryKey=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const categoryAliases={
+    "medical":["medical","medicalreimbursement","medicalclaim"],
+    "spectacles":["spectacles","spectacle","spectaclereimbursement"],
+    "mobilehandset":["mobilehandset","mobilehandsetreimbursement"],
+    "briefcase":["briefcase","briefcasereimbursement"],
+    "stationary":["stationary","stationery","stationeryreimbursement"],
+    "610ci":["610ci","610c1","610ciitem"],
+    "610cii":["610cii","610c2","610ciiitem"],
+    "miscellaneous":["miscellaneous","misc"],
+    "tour":["tour","tourclaim","tourreimbursement"]
+  };
+  const categoryRank=name=>{const key=categoryKey(name);const idx=categorySequence.findIndex(label=>(categoryAliases[categoryKey(label)]||[categoryKey(label)]).includes(key));return idx<0?categorySequence.length:idx;};
+  const summary=[...categories.entries()].sort((a,b)=>categoryRank(a[0])-categoryRank(b[0])||a[0].localeCompare(b[0]));
   document.querySelector("#claims-category-summary").innerHTML=summary.length?summary.map(([name,x])=>"<tr><td>"+escapeHTML(name)+"</td><td>"+x.count+"</td><td>"+money(x.claimed)+"</td><td>"+money(x.reimbursed)+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No claim records for this selection.</td></tr>';
   document.querySelector("#medical-count").textContent=medical.length+" records";
   document.querySelector("#medical-claims-rows").innerHTML=medical.length?medical.map(r=>"<tr><td>"+escapeHTML(r.particulars||"—")+"</td><td>"+escapeHTML(claimDateDisplay(r.claim_date))+"</td><td>"+escapeHTML(claimDateDisplay(r.reimbursement_date))+"</td><td>"+money(r.claimed_amount)+"</td><td>"+money(r.reimbursed_amount)+"</td><td>"+escapeHTML(claimRecordFY(r))+"</td></tr>").join(""):'<tr><td colspan="6" class="empty">No medical claims for this financial year.</td></tr>';
