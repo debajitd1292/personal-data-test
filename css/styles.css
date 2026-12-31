@@ -159,3 +159,7 @@ body.page-attendance #page-subtitle{display:none}
 .regularization-table td:nth-child(3){white-space:normal;min-width:220px}
 .regularization-metrics .metric strong{font-size:clamp(18px,4vw,25px)}
 @media(max-width:600px){.regularization-metrics{gap:6px}.regularization-metrics .metric{padding:10px 7px}.regularization-metrics .metric span{font-size:9px}.regularization-metrics .metric strong{font-size:18px}}
+
+/* CTC page */
+.ctc-table{min-width:720px!important}.ctc-table th,.ctc-table td{text-align:right;font-variant-numeric:tabular-nums}.ctc-table th:first-child,.ctc-table td:first-child{text-align:left}.ctc-table td:nth-child(2){text-align:center;white-space:normal;min-width:190px}.ctc-total-row th,.ctc-total-row td{font-weight:850;background:#eaf1f8;border-top:2px solid #cbd8e5}.ctc-metrics .metric strong{font-size:clamp(17px,4vw,25px)}
+@media(max-width:600px){.ctc-metrics{gap:6px}.ctc-metrics .metric{padding:10px 7px}.ctc-metrics .metric span{font-size:9px}.ctc-metrics .metric strong{font-size:clamp(14px,3.8vw,19px)}}
