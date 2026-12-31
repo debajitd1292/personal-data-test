@@ -141,3 +141,13 @@ body.page-attendance #page-subtitle{display:none}
 
 /* Center every column in Attendance summary and leave balance tables */
 .attendance-summary-table th,.attendance-summary-table td{text-align:center!important}
+
+/* Claims module */
+.claims-filter{display:flex;justify-content:flex-end;margin:0 0 14px}
+.claims-filter label{display:block;font-size:11px;font-weight:700;color:#5d6c7e;margin-bottom:5px}
+.claims-filter select{min-width:220px;padding:9px 12px;border:1px solid #dce4ec;border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+.claims-summary-table,.claims-detail-table{min-width:760px!important}
+.claims-summary-table th,.claims-summary-table td,.claims-detail-table th,.claims-detail-table td{text-align:center}
+.claims-summary-table th:first-child,.claims-summary-table td:first-child,.claims-detail-table th:first-child,.claims-detail-table td:first-child{text-align:left}
+.claims-metrics .metric strong{font-size:23px}
+@media(max-width:600px){.claims-filter{justify-content:stretch}.claims-filter>div,.claims-filter select{width:100%}.claims-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.claims-metrics .metric{padding:10px 7px}.claims-metrics .metric span{font-size:9px}.claims-metrics .metric strong{font-size:16px}}
