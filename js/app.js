@@ -146,7 +146,7 @@ function renderSalary(earnings, deductions, summary, fy) {
     `Loaded ${months.length} monthly payroll records from private R2 storage for FY ${fy}. Figures are source records, with Basic Pay shown after HPL deduction.`;
 }
 
-function renderBenefitValues(rows, fy) {
+function renderBenefitValues(rows, fy, claimTotals={}) {
   const selected = rows.filter(r => r.financial_year === fy);
   const groups = [
     { key: "Non-taxable section", title: "Non-taxable section", icon: "＋", cls: "green" },
@@ -154,35 +154,41 @@ function renderBenefitValues(rows, fy) {
   ];
   document.querySelector("#benefit-value-groups").innerHTML = groups.map(group => {
     const items = selected.filter(r => r.classification === group.key);
-    const body = items.length ? `<div class="benefit-list">${items.map(r => `
-      <div class="benefit-row">
-        <span>${escapeHTML(r.benefit || "Unlabelled benefit")}</span>
-        <strong>${money(r.amount_or_value)}</strong>
-      </div>`).join("")}</div>` : '<p class="empty">No records for this financial year.</p>';
-    return `<article class="info-card">
-      <div class="card-icon ${group.cls}">${group.icon}</div>
-      <h3>${group.title}</h3>
-      ${body}
-    </article>`;
+    const body = items.length ? `<div class="benefit-list">${items.map(r => {
+      const key=String(r.benefit||"").trim().toLowerCase();
+      const computed=key.includes("mobile bill")?claimTotals.mobile:key==="cmer"?claimTotals.cmer:undefined;
+      return `<div class="benefit-row"><span>${escapeHTML(r.benefit || "Unlabelled benefit")}</span><strong>${computed===undefined?money(r.amount_or_value):money(computed)}</strong></div>`;
+    }).join("")}</div>` : '<p class="empty">No records for this financial year.</p>';
+    return `<article class="info-card"><div class="card-icon ${group.cls}">${group.icon}</div><h3>${group.title}</h3>${body}</article>`;
   }).join("");
 }
-function renderMonthlyClaims(rows, fy) {
+
+function getMonthlyClaimTotals(rows, fy) {
   const selected=rows.filter(r=>r.financial_year===fy);
-  const byMonth=new Map();
+  const byMonth=new Map(), totals={mobile:0,cmer:0};
   for(const row of selected){
     const month=row.month;
     if(!byMonth.has(month)) byMonth.set(month,{});
     const key=String(row.claim_type||"").trim().toLowerCase();
     const column=key.includes("mobile")?"mobile":key.includes("cmer")?"cmer":null;
-    if(column) byMonth.get(month)[column]=(Number(byMonth.get(month)[column])||0)+(Number(row.amount)||0);
+    if(!column) continue;
+    const amount=Number(row.amount)||0;
+    byMonth.get(month)[column]=(Number(byMonth.get(month)[column])||0)+amount;
+    totals[column]+=amount;
   }
+  return {byMonth,totals};
+}
+function renderMonthlyClaims(rows, fy) {
+  const {byMonth,totals}=getMonthlyClaimTotals(rows,fy);
   const months=[...byMonth.keys()].sort();
   const target=document.querySelector("#monthly-claims-rows");
   target.innerHTML=months.length?months.map(month=>{
     const values=byMonth.get(month);
     return `<tr><th scope="row">${escapeHTML(monthLabel(month))}</th><td>${values.mobile==null?"—":money(values.mobile)}</td><td>${values.cmer==null?"—":money(values.cmer)}</td></tr>`;
-  }).join(""):'<tr><td colspan="3" class="empty">No monthly claims for this financial year.</td></tr>';
+  }).join("")+`<tr class="claims-total-row"><th scope="row">Total</th><td>${money(totals.mobile)}</td><td>${money(totals.cmer)}</td></tr>`:'<tr><td colspan="3" class="empty">No monthly claims for this financial year.</td></tr>';
+  return totals;
 }
+
 function renderClaimRegister(rows, fy) {
   const selected = rows.filter(r => r.financial_year === fy);
   const target = document.querySelector("#claim-register-rows");
@@ -193,14 +199,13 @@ function renderClaimRegister(rows, fy) {
 }
 
 function renderBenefits(data, fy) {
-  renderBenefitValues(data.values, fy);
-  renderMonthlyClaims(data.monthly, fy);
-
+  const claimTotals=renderMonthlyClaims(data.monthly, fy);
+  renderBenefitValues(data.values, fy, claimTotals);
   const count = data.values.filter(r=>r.financial_year===fy).length +
-    data.monthly.filter(r=>r.financial_year===fy).length +
-    data.register.filter(r=>r.financial_year===fy).length;
-  document.querySelector("#benefits-status").textContent = `${data.values.filter(r=>r.financial_year===fy).length} benefit values · FY ${fy}`;
+    data.monthly.filter(r=>r.financial_year===fy).length;
+  document.querySelector("#benefits-status").textContent = `${count} benefit and monthly claim records · FY ${fy}`;
 }
+
 
 
 function taxAmount(value) {
