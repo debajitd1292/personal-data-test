@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10243a">
   <title>Personal Data | Pay Slips</title>
-  <link rel="stylesheet" href="css/styles.css?v=20261231-9">
+  <link rel="stylesheet" href="css/styles.css?v=20261231-10">
 </head>
 <body>
   <div class="app-shell">
@@ -58,23 +58,20 @@
 
       <section class="panel" id="panel-attendance">
         <div class="section-heading">
-          <div><h2>Attendance &amp; leave</h2><p>Calendar-month attendance · shift allowance calculated from 21st to 20th.</p></div>
+          <div><h2>Attendance &amp; leave</h2></div>
           <span class="muted-tag" id="attendance-status">Loading private records…</span>
         </div>
         <div class="attendance-controls">
           <div><label for="attendance-year">Calendar year</label><select id="attendance-year"><option value="2026">2026</option><option value="2025">2025</option><option value="2024">2024</option></select></div>
           <div><label for="attendance-month">Month</label><select id="attendance-month"></select></div>
         </div>
-        <div class="shift-legend">
-          <span><i class="shift-dot shift-A"></i>A Shift</span><span><i class="shift-dot shift-B"></i>B Shift</span><span><i class="shift-dot shift-C"></i>C Shift</span><span><i class="shift-dot shift-leave"></i>Leave</span><span><i class="shift-dot shift-other"></i>Other</span>
-        </div>
         <div class="attendance-calendar" id="attendance-calendar"><div class="empty">Loading attendance calendar…</div></div>
         <div class="metric-grid attendance-metrics">
-          <article class="metric"><span>Shift allowance</span><strong id="attendance-allowance">—</strong><small id="allowance-cycle-label">21st previous month – 20th selected month</small></article>
-          <article class="metric"><span>Allowance-eligible shifts</span><strong id="allowance-shift-count">—</strong><small>A, B, C and supported double shifts</small></article>
-          <article class="metric"><span>Leave days recorded</span><strong id="attendance-leave-count">—</strong><small>Selected calendar month</small></article>
+          <article class="metric"><span>Shift allowance</span><strong id="attendance-allowance">—</strong><small id="allowance-cycle-label"></small></article>
+          <article class="metric"><span>Allowance-eligible shifts</span><strong id="allowance-shift-count">—</strong></article>
+          <article class="metric"><span>Leave days recorded</span><strong id="attendance-leave-count">—</strong></article>
         </div>
-        <div class="section-heading subheading"><div><h2>Monthly shift summary</h2><p>Calendar-month counts; allowance period is shown separately above.</p></div></div>
+        <div class="section-heading subheading"><div><h2>Monthly shift summary</h2></div></div>
         <div class="table-wrap"><table class="attendance-summary-table"><thead><tr><th>Code</th><th>Days</th><th>Allowance</th></tr></thead><tbody id="attendance-shift-summary"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table></div>
         <div class="section-heading subheading"><div><h2>Leave balance</h2><p>Monthly balances from your annual leave ledger; consumption is counted from daily schedule codes.</p></div></div>
         <div class="table-wrap"><table class="attendance-summary-table"><thead><tr><th>Leave</th><th>Opening</th><th>Generated</th><th>Lapsed</th><th>Consumed</th><th>Closing</th><th>Check</th></tr></thead><tbody id="attendance-leave-summary"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div>
