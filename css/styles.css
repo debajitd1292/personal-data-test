@@ -138,3 +138,6 @@ body.page-attendance .main-content{padding-top:24px}
 }
 
 body.page-attendance #page-subtitle{display:none}
+
+/* Center every column in Attendance summary and leave balance tables */
+.attendance-summary-table th,.attendance-summary-table td{text-align:center!important}
