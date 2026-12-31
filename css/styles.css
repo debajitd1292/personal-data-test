@@ -91,3 +91,16 @@ body.page-attendance .main-content{padding-top:24px}
 .pay-benefits-section{margin-top:30px;padding-top:22px;border-top:1px solid var(--line)}
 .pay-benefits-section>.section-heading h2{font-size:19px}
 @media(max-width:600px){.salary-matrix th,.salary-matrix td{min-width:94px;padding:10px 8px;font-size:10px}.salary-matrix th:first-child,.salary-matrix td:first-child{min-width:132px;width:132px}}
+
+/* Pay page compact annual figures and monthly claim summary */
+.pay-annual-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pay-annual-metrics .metric{min-width:0;padding:13px 12px}
+.pay-annual-metrics .metric span{font-size:11px;line-height:1.2;white-space:normal}
+.pay-annual-metrics .metric strong{font-size:clamp(16px,3.5vw,24px);line-height:1.2;overflow-wrap:anywhere}
+.monthly-claims-wrap{overflow-x:hidden!important;width:100%}
+.monthly-claims-table{width:100%!important;min-width:0!important;table-layout:fixed}
+.monthly-claims-table th,.monthly-claims-table td{width:33.333%;padding:10px 8px;font-size:12px;overflow-wrap:anywhere}
+.monthly-claims-table thead th{white-space:normal}
+.monthly-claims-table tbody th{text-align:left;font-weight:650}
+.monthly-claims-table td{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.pay-annual-metrics{gap:6px}.pay-annual-metrics .metric{padding:11px 8px;border-radius:14px}.pay-annual-metrics .metric span{font-size:9px}.pay-annual-metrics .metric strong{font-size:clamp(14px,3.8vw,19px)}.monthly-claims-table th,.monthly-claims-table td{font-size:11px;padding:9px 5px}}
