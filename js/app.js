@@ -245,10 +245,37 @@ function renderClaims(data,fy){
   const summary=[...categories.entries()].sort((a,b)=>categoryRank(a[0])-categoryRank(b[0])||a[0].localeCompare(b[0]));
   document.querySelector("#claims-category-summary").innerHTML=summary.length?summary.map(([name,x])=>"<tr><td>"+escapeHTML(name)+"</td><td>"+x.count+"</td><td>"+money(x.claimed)+"</td><td>"+money(x.reimbursed)+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No claim records for this selection.</td></tr>';
   document.querySelector("#medical-count").textContent=medical.length+" records";
-  document.querySelector("#medical-claims-rows").innerHTML=medical.length?medical.map(r=>"<tr><td>"+escapeHTML(r.particulars||"—")+"</td><td>"+escapeHTML(claimDateDisplay(r.claim_date))+"</td><td>"+escapeHTML(claimDateDisplay(r.reimbursement_date))+"</td><td>"+money(r.claimed_amount)+"</td><td>"+money(r.reimbursed_amount)+"</td><td>"+escapeHTML(claimRecordFY(r))+"</td></tr>").join(""):'<tr><td colspan="6" class="empty">No medical claims for this financial year.</td></tr>';
+  document.querySelector("#medical-claims-rows").innerHTML=medical.length?medical.map(r=>"<tr><td>"+escapeHTML(r.particulars||"—")+"</td><td>"+escapeHTML(claimDateDisplay(r.claim_date))+"</td><td>"+escapeHTML(claimDateDisplay(r.reimbursement_date))+"</td><td>"+money(r.claimed_amount)+"</td><td>"+money(r.reimbursed_amount)+"</td></tr>").join(""):'<tr><td colspan="5" class="empty">No medical claims for this financial year.</td></tr>';
   document.querySelector("#other-claims-count").textContent=other.length+" records";
-  document.querySelector("#other-claims-rows").innerHTML=other.length?other.map(r=>"<tr><td>"+escapeHTML(r.category||"—")+"</td><td>"+escapeHTML(r.item_or_particulars||r.slab_or_period||"—")+"</td><td>"+escapeHTML(claimDateDisplay(r.claim_date))+"</td><td>"+escapeHTML(claimDateDisplay(r.reimbursement_date))+"</td><td>"+money(r.claimed_amount)+"</td><td>"+money(r.reimbursed_amount)+"</td><td>"+escapeHTML(claimRecordFY(r))+"</td></tr>").join(""):'<tr><td colspan="7" class="empty">No other claims for this financial year.</td></tr>';
-  document.querySelector("#claim-eligibility-rows").innerHTML=data.eligibility.length?data.eligibility.map(r=>{const d=parseDate(r.next_eligible_date),today=new Date();today.setHours(0,0,0,0);const days=d?Math.max(0,Math.ceil((d-today)/86400000)):null;return "<tr><td>"+escapeHTML(r.category||"—")+"</td><td>"+escapeHTML(claimDateDisplay(r.last_claimed_date))+"</td><td>"+escapeHTML(claimDateDisplay(r.next_eligible_date))+"</td><td>"+money(r.eligible_amount)+"</td><td>"+money(r.balance_amount)+"</td><td>"+(days===null?"—":days)+"</td></tr>";}).join(""):'<tr><td colspan="6" class="empty">No eligibility records.</td></tr>';
+  document.querySelector("#other-claims-rows").innerHTML=other.length?other.map(r=>"<tr><td>"+escapeHTML(r.category||"—")+"</td><td>"+escapeHTML(r.item_or_particulars||r.slab_or_period||"—")+"</td><td>"+escapeHTML(claimDateDisplay(r.claim_date))+"</td><td>"+escapeHTML(claimDateDisplay(r.reimbursement_date))+"</td><td>"+money(r.claimed_amount)+"</td><td>"+money(r.reimbursed_amount)+"</td></tr>").join(""):'<tr><td colspan="6" class="empty">No other claims for this financial year.</td></tr>';
+  const eligibilityDate=value=>parseDate(value);
+  const fmtEligibilityDate=date=>date?String(date.getDate()).padStart(2,"0")+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+date.getFullYear():"—";
+  const addEligibilityYears=(date,years)=>{const d=new Date(date);d.setFullYear(d.getFullYear()+years);return d;};
+  const keyEligibility=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const isCategory=(value,kind)=>{const k=keyEligibility(value);if(kind==="mobile")return k.includes("mobilehandset");if(kind==="spectacles")return k.includes("spectacle");if(kind==="briefcase")return k.includes("briefcase");return false;};
+  const sourceEligibility=data.eligibility||[];
+  const mobileClaims=data.other.filter(r=>isCategory(r.category,"mobile")&&eligibilityDate(r.claim_date));
+  const mobileLast=mobileClaims.map(r=>eligibilityDate(r.claim_date)).sort((a,b)=>b-a)[0]||null;
+  const mobileSource=sourceEligibility.find(r=>isCategory(r.category,"mobile"))||{};
+  const mobileNext=mobileLast?addEligibilityYears(mobileLast,2):eligibilityDate(mobileSource.next_eligible_date);
+  const mobileEligible=claimNumber(mobileSource.eligible_amount);
+  const mobileUsed=mobileClaims.reduce((n,r)=>n+claimNumber(r.reimbursed_amount),0);
+  const today=new Date();today.setHours(0,0,0,0);
+  const blockFor=(baseYear)=>{let startYear=baseYear;if(today.getFullYear()>=baseYear)startYear=baseYear+Math.floor((today.getFullYear()-baseYear)/4)*4;return {start:new Date(startYear,0,1),end:new Date(startYear+3,11,31),next:new Date(startYear+4,0,1)};};
+  const spectaclesBlock=blockFor(2023),briefcaseBlock=blockFor(2026);
+  const claimsInBlock=(kind,block)=>data.other.filter(r=>isCategory(r.category,kind)).filter(r=>{const d=eligibilityDate(r.claim_date);return d&&d>=block.start&&d<=block.end;});
+  const blockRow=(kind,block,eligible)=>{const rows=claimsInBlock(kind,block);const dates=rows.map(r=>eligibilityDate(r.claim_date)).filter(Boolean).sort((a,b)=>b-a);const used=rows.reduce((n,r)=>n+claimNumber(r.reimbursed_amount),0);return {category:kind==="spectacles"?"Spectacles":"Briefcase",last:dates[0]||null,next:block.next,eligible, balance:Math.max(0,eligible-used)};};
+  const spectaclesRow=blockRow("spectacles",spectaclesBlock,32000);
+  const briefcaseSource=sourceEligibility.find(r=>isCategory(r.category,"briefcase"))||{};
+  const briefcaseRow=blockRow("briefcase",briefcaseBlock,claimNumber(briefcaseSource.eligible_amount));
+  const dynamicRows=[
+    {category:"Mobile Handset",last:mobileLast,next:mobileNext,eligible:mobileEligible,balance:Math.max(0,mobileEligible-mobileUsed)},
+    spectaclesRow,briefcaseRow
+  ];
+  const specialKeys=["mobilehandset","spectacles","briefcase"];
+  const remainingRows=sourceEligibility.filter(r=>!specialKeys.some(k=>keyEligibility(r.category).includes(k)));
+  const eligibilityRows=[...dynamicRows,...remainingRows.map(r=>({category:r.category||"—",last:eligibilityDate(r.last_claimed_date),next:eligibilityDate(r.next_eligible_date),eligible:claimNumber(r.eligible_amount),balance:claimNumber(r.balance_amount)}))];
+  document.querySelector("#claim-eligibility-rows").innerHTML=eligibilityRows.length?eligibilityRows.map(r=>{const days=r.next?Math.max(0,Math.ceil((r.next-today)/86400000)):null;return "<tr><td>"+escapeHTML(r.category)+"</td><td>"+escapeHTML(fmtEligibilityDate(r.last))+"</td><td>"+escapeHTML(fmtEligibilityDate(r.next))+"</td><td>"+money(r.eligible)+"</td><td>"+money(r.balance)+"</td><td>"+(days===null?"—":days)+"</td></tr>";}).join(""):'<tr><td colspan="6" class="empty">No eligibility records.</td></tr>';
   document.querySelector("#ppe-count").textContent=data.ppe.length+" records";
   document.querySelector("#ppe-records-rows").innerHTML=data.ppe.length?data.ppe.map(r=>"<tr><td>"+escapeHTML(r.category||"—")+"</td><td>"+escapeHTML(r.item||"—")+"</td><td>"+escapeHTML(r.year||"Not Recorded")+"</td><td>"+escapeHTML(claimDateDisplay(r.record_date))+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No PPE records.</td></tr>';
   const coupons=data.coupons.filter(r=>nonReimbursementFYMatch(r,fy));
