@@ -167,13 +167,21 @@ function renderBenefitValues(rows, fy) {
   }).join("");
 }
 function renderMonthlyClaims(rows, fy) {
-  const selected = rows.filter(r => r.financial_year === fy);
-  const target = document.querySelector("#monthly-claims-rows");
-  target.innerHTML = selected.length ? selected.map(r => `
-    <tr><td>${escapeHTML(monthLabel(r.month))}</td>
-    <td>${escapeHTML(r.claim_type || "—")}</td>
-    <td>${money(r.amount)}</td></tr>`).join("") :
-    '<tr><td colspan="3" class="empty">No monthly claims for this financial year.</td></tr>';
+  const selected=rows.filter(r=>r.financial_year===fy);
+  const byMonth=new Map();
+  for(const row of selected){
+    const month=row.month;
+    if(!byMonth.has(month)) byMonth.set(month,{});
+    const key=String(row.claim_type||"").trim().toLowerCase();
+    const column=key.includes("mobile")?"mobile":key.includes("cmer")?"cmer":null;
+    if(column) byMonth.get(month)[column]=(Number(byMonth.get(month)[column])||0)+(Number(row.amount)||0);
+  }
+  const months=[...byMonth.keys()].sort();
+  const target=document.querySelector("#monthly-claims-rows");
+  target.innerHTML=months.length?months.map(month=>{
+    const values=byMonth.get(month);
+    return `<tr><th scope="row">${escapeHTML(monthLabel(month))}</th><td>${values.mobile==null?"—":money(values.mobile)}</td><td>${values.cmer==null?"—":money(values.cmer)}</td></tr>`;
+  }).join(""):'<tr><td colspan="3" class="empty">No monthly claims for this financial year.</td></tr>';
 }
 function renderClaimRegister(rows, fy) {
   const selected = rows.filter(r => r.financial_year === fy);
@@ -187,11 +195,11 @@ function renderClaimRegister(rows, fy) {
 function renderBenefits(data, fy) {
   renderBenefitValues(data.values, fy);
   renderMonthlyClaims(data.monthly, fy);
-  renderClaimRegister(data.register, fy);
+
   const count = data.values.filter(r=>r.financial_year===fy).length +
     data.monthly.filter(r=>r.financial_year===fy).length +
     data.register.filter(r=>r.financial_year===fy).length;
-  document.querySelector("#benefits-status").textContent = `${count} source records · FY ${fy}`;
+  document.querySelector("#benefits-status").textContent = `${data.values.filter(r=>r.financial_year===fy).length} benefit values · FY ${fy}`;
 }
 
 
