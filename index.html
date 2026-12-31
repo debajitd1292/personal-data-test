@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10243a">
   <title>Personal Data | Pay Slips</title>
-  <link rel="stylesheet" href="css/styles.css?v=20261231-6">
+  <link rel="stylesheet" href="css/styles.css?v=20261231-7">
 </head>
 <body>
   <div class="app-shell">
@@ -36,25 +36,22 @@
       </nav>
 
       <section class="panel active" id="panel-salary">
-        <div class="section-heading"><div><h2>Monthly pay</h2><p>April to March · Calculations use effective-dated rates.</p></div><span class="muted-tag">FY view</span></div>
-        <div class="metric-grid">
-          <article class="metric"><span>Annual gross</span><strong id="annual-gross">—</strong><small>From imported payroll summary</small></article>
-          <article class="metric"><span>Annual deductions</span><strong id="annual-deductions">—</strong><small>From imported payroll summary</small></article>
-          <article class="metric"><span>Annual net pay</span><strong id="annual-net">—</strong><small>From imported payroll summary</small></article>
+        <div class="section-heading"><div><h2>Monthly pay</h2></div><span class="muted-tag">FY view</span></div>
+        <div class="metric-grid pay-annual-metrics">
+          <article class="metric"><span>Annual Gross</span><strong id="annual-gross">—</strong></article>
+          <article class="metric"><span>Annual Deduction</span><strong id="annual-deductions">—</strong></article>
+          <article class="metric"><span>Annual Net Pay</span><strong id="annual-net">—</strong></article>
         </div>
         <div class="table-wrap salary-matrix-wrap"><table class="salary-matrix"><thead><tr><th scope="col">Pay component</th><th scope="col">Apr</th><th scope="col">May</th><th scope="col">Jun</th><th scope="col">Jul</th><th scope="col">Aug</th><th scope="col">Sep</th><th scope="col">Oct</th><th scope="col">Nov</th><th scope="col">Dec</th><th scope="col">Jan</th><th scope="col">Feb</th><th scope="col">Mar</th></tr></thead><tbody id="salary-rows"><tr><td colspan="13" class="empty">Loading monthly pay records…</td></tr></tbody></table></div>
-        <p class="footnote" id="salary-data-status" aria-live="polite">Connecting to private R2 salary records…</p><p class="footnote">Monthly salary and benefit figures are displayed from the imported source records. Attendance is maintained on its separate page.</p>
+        <p class="footnote" id="salary-data-status" aria-live="polite">Connecting to private R2 salary records…</p>
       <div class="pay-benefits-section">
-        <div class="section-heading"><div><h2>Benefits &amp; claims</h2><p>Imported from private R2 records · maintained separately from salary.</p></div><span class="muted-tag" id="benefits-status">Loading records…</span></div>
+        <div class="section-heading"><div><h2>Benefits &amp; claims</h2></div><span class="muted-tag" id="benefits-status">Loading records…</span></div>
         <div class="two-col" id="benefit-value-groups">
           <article class="info-card"><div class="card-icon green">＋</div><h3>Non-taxable section</h3><p class="empty">Loading benefit values…</p></article>
           <article class="info-card"><div class="card-icon amber">§</div><h3>Taxable section</h3><p class="empty">Loading benefit values…</p></article>
         </div>
-        <div class="section-heading subheading"><div><h2>Monthly claims</h2><p>Claim type and amount by payroll month.</p></div></div>
-        <div class="table-wrap"><table><thead><tr><th>Month</th><th>Claim type</th><th>Amount</th></tr></thead><tbody id="monthly-claims-rows"><tr><td colspan="3" class="empty">Loading monthly claims…</td></tr></tbody></table></div>
-        <div class="section-heading subheading"><div><h2>Claim register</h2><p>Claim type and recorded amount.</p></div></div>
-        <div class="table-wrap"><table><thead><tr><th>Claim type</th><th>Amount</th></tr></thead><tbody id="claim-register-rows"><tr><td colspan="2" class="empty">Loading claim register…</td></tr></tbody></table></div>
-        <p class="footnote">The section classification is reproduced from the source CSV; it is not an independent tax determination. Blank source amounts remain blank and are not treated as zero.</p>
+        <div class="section-heading subheading"><div><h2>Monthly claims</h2></div></div>
+        <div class="table-wrap monthly-claims-wrap"><table class="monthly-claims-table"><thead><tr><th>Month</th><th>Mobile Bills</th><th>CMER</th></tr></thead><tbody id="monthly-claims-rows"><tr><td colspan="3" class="empty">Loading monthly claims…</td></tr></tbody></table></div>
       </div>
       </section>
 
