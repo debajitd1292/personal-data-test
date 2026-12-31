@@ -112,3 +112,27 @@ body.page-attendance .main-content{padding-top:24px}
 
 /* Center month headings and all monthly pay values; keep component labels left */
 .salary-matrix thead th:not(:first-child),.salary-matrix tbody td{text-align:center!important}
+
+/* Attendance page compact responsive layout */
+.attendance-controls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;margin:16px 0 20px}
+.attendance-controls>div{min-width:0;width:100%}
+.attendance-controls select{width:100%;max-width:none}
+.attendance-metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.attendance-metrics .metric{min-width:0;padding:13px 11px}
+.attendance-metrics .metric span{font-size:11px;line-height:1.25;min-height:2.5em}
+.attendance-metrics .metric strong{font-size:clamp(17px,4vw,25px);overflow-wrap:anywhere}
+.attendance-metrics .metric small{display:none}
+.attendance-summary-table{width:100%!important;min-width:0!important;table-layout:fixed}
+.attendance-summary-table th,.attendance-summary-table td{padding:10px 9px;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+#attendance-shift-summary td:nth-child(2),#attendance-shift-summary td:nth-child(3){text-align:center;font-variant-numeric:tabular-nums}
+#attendance-shift-summary td:first-child{width:28%}
+@media(max-width:600px){
+ .attendance-controls{gap:9px}
+ .attendance-controls label{font-size:11px}
+ .attendance-controls select{padding:10px 8px;font-size:13px}
+ .attendance-metrics{gap:6px}
+ .attendance-metrics .metric{padding:10px 7px;border-radius:13px}
+ .attendance-metrics .metric span{font-size:9px;min-height:2.7em}
+ .attendance-metrics .metric strong{font-size:clamp(15px,4vw,20px)}
+ .attendance-summary-table th,.attendance-summary-table td{padding:9px 6px;font-size:11px}
+}
