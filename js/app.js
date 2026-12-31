@@ -108,7 +108,11 @@ function renderSalary(earnings, deductions, summary, fy) {
   const summaries=summary.filter(r=>r.financial_year===fy);
   const months=[...new Set(summaries.map(r=>r.month))].sort();
   if (!months.length) {
-    salaryRows.innerHTML='<tr><td colspan="2" class="empty">No payroll summary records found for this financial year.</td></tr>';
+    document.querySelector("#annual-gross").textContent="—";
+    document.querySelector("#annual-deductions").textContent="—";
+    document.querySelector("#annual-net").textContent="—";
+    salaryRows.innerHTML='<tr><td colspan="13" class="empty">No payroll summary records found for this financial year.</td></tr>';
+    document.querySelector("#salary-data-status").textContent=`No payroll records are available for FY ${fy}.`;
     return;
   }
   const summaryByMonth=Object.fromEntries(summaries.map(r=>[r.month,r]));
