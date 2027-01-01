@@ -226,63 +226,67 @@ function renderSalary(earnings, deductions, summary, fy) {
   const earningByMonth=Object.fromEntries(months.map(m=>[m,indexComponents(earnings,m)]));
   const deductionByMonth=Object.fromEntries(months.map(m=>[m,indexComponents(deductions,m)]));
   const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-  const get=(source, names)=>{for(const name of names){const key=Object.keys(source).find(k=>norm(k)===norm(name));if(key!==undefined&&source[key]!==""&&source[key]!=null)return source[key];}return null;};
+  const get=(source,names)=>{for(const name of names){const key=Object.keys(source).find(k=>norm(k)===norm(name));if(key!==undefined&&source[key]!==""&&source[key]!=null)return source[key];}return null;};
   const value=v=>v==null||v===""?"—":money(v);
-  const hplDeduction=m=>Number(get(deductionByMonth[m],["HPL Deduction Current","HPL Deduction"])||0);
-  const originalBasic=m=>Number(get(earningByMonth[m],["Basic","Basic Scale","Pay Scale"])||0);
+  const hplCurrent=m=>Number(get(deductionByMonth[m],["HPL Deduction Current","HPL Deduction","HPL"])||0);
+  const hplArrears=m=>Number(get(deductionByMonth[m],["HPL Deduction Arrears","HPL Arrears"])||0);
+  const basicScale=m=>Number(get(earningByMonth[m],["Basic Scale","Pay Scale","Basic"])||0);
+  const basicPay=m=>get(earningByMonth[m],["Basic Pay"])??(basicScale(m)-hplCurrent(m));
   const percentage=(amount,base)=>base>0&&amount!=null?(Number(amount)/base*100).toFixed(1)+"%":null;
   const earningDefs=[
-    ["Basic Pay",["Basic Pay"],m=>get(earningByMonth[m],["Basic Pay"])??(originalBasic(m)-hplDeduction(m))],
-    ["DA",["DA"],m=>get(earningByMonth[m],["DA"])],
-    ["CA Allowance",["CA Allowance","CA"],m=>get(earningByMonth[m],["CA Allowance","CA"])],
-    ["NE Allowance",["NE Allowance","NE"],m=>get(earningByMonth[m],["NE Allowance","NE"])],
-    ["Shift Allowance",["Shift Allowance"],m=>get(earningByMonth[m],["Shift Allowance"])],
-    ["HRA",["HRA"],m=>get(earningByMonth[m],["HRA"])],
-    ["Out of Pocket",["Out of Pocket","Out-of-Pocket"],m=>get(earningByMonth[m],["Out of Pocket","Out-of-Pocket"])],
-    ["C.OFF Encashment",["C.OFF Encashment","CO Encashment","C Off Encashment"],m=>get(earningByMonth[m],["C.OFF Encashment","CO Encashment","C Off Encashment"])],
-    ["PRP",["PRP"],m=>get(earningByMonth[m],["PRP"])],
-    ["Other Allowance",["Other Allowance"],m=>get(earningByMonth[m],["Other Allowance"])]
+    ["Basic Pay",m=>basicPay(m)],
+    ["DA",m=>get(earningByMonth[m],["DA"])],
+    ["CA",m=>get(earningByMonth[m],["CA","CA Allowance"])],
+    ["NE Allowance",m=>get(earningByMonth[m],["NE Allowance","NE"])],
+    ["Shift Allowance",m=>get(earningByMonth[m],["Shift Allowance"])],
+    ["HRA",m=>get(earningByMonth[m],["HRA"])],
+    ["Out of Pocket",m=>get(earningByMonth[m],["Out of Pocket","Out-of-Pocket"])],
+    ["C.OFF Encashment",m=>get(earningByMonth[m],["C.OFF Encashment","CO Encashment","C Off Encashment"])],
+    ["PRP",m=>get(earningByMonth[m],["PRP"])],
+    ["Other Allowances",m=>get(earningByMonth[m],["Other Allowances","Other Allowance"])]
   ];
   const deductionDefs=[
-    ["EPF",["EPF"],m=>get(deductionByMonth[m],["EPF"])],
-    ["VPF",["VPF"],m=>get(deductionByMonth[m],["VPF"])],
-    ["TDS",["TDS"],m=>get(deductionByMonth[m],["TDS"])],
-    ["Prof. Tax",["Prof. Tax","Professional Tax","PT"],m=>get(deductionByMonth[m],["Prof. Tax","Professional Tax","PT"])],
-    ["HRR",["HRR"],m=>get(deductionByMonth[m],["HRR"])],
-    ["Meal Coupon",["Meal Coupon"],m=>get(deductionByMonth[m],["Meal Coupon"])],
-    ["BOA",["BOA"],m=>get(deductionByMonth[m],["BOA"])],
-    ["SWC",["SWC"],m=>get(deductionByMonth[m],["SWC"])],
-    ["Other Deductions",["Other Deductions","Other Deduction"],m=>get(deductionByMonth[m],["Other Deductions","Other Deduction"])],
-    ["HPL Deduction",["HPL Deduction Current","HPL Deduction"],m=>hplDeduction(m)]
+    ["EPF",m=>get(deductionByMonth[m],["EPF"])],
+    ["VPF",m=>get(deductionByMonth[m],["VPF"])],
+    ["TDS",m=>get(deductionByMonth[m],["TDS"])],
+    ["Professional Tax",m=>get(deductionByMonth[m],["Professional Tax","Prof. Tax","PT"])],
+    ["HRR",m=>get(deductionByMonth[m],["HRR"])],
+    ["Meal Coupon",m=>get(deductionByMonth[m],["Meal Coupon"])],
+    ["BOA",m=>get(deductionByMonth[m],["BOA"])],
+    ["SWC",m=>get(deductionByMonth[m],["SWC"])],
+    ["Other Deductions",m=>get(deductionByMonth[m],["Other Deductions","Other Deduction"])]
   ];
   const percentFor=(name,m)=>{
-    const e=earningByMonth[m],d=deductionByMonth[m],basic=originalBasic(m),da=Number(get(e,["DA"])||0);
-    if(name==="DA")return percentage(da,basic);
-    if(name==="CA Allowance")return percentage(get(e,["CA Allowance","CA"]),basic);
-    if(name==="NE Allowance")return percentage(get(e,["NE Allowance","NE"]),basic);
-    if(name==="EPF"||name==="VPF")return percentage(get(d,[name]),basic+da);
+    const e=earningByMonth[m],d=deductionByMonth[m],scale=basicScale(m),da=Number(get(e,["DA"])||0);
+    if(name==="DA")return percentage(da,scale);
+    if(name==="CA")return percentage(get(e,["CA","CA Allowance"]),scale);
+    if(name==="NE Allowance")return percentage(get(e,["NE Allowance","NE"]),scale);
+    if(name==="EPF"||name==="VPF")return percentage(get(d,[name]),basicPay(m)+da);
     return null;
   };
-  const groupRow=(label,cls)=>`<tr class="salary-group-row ${cls}"><th scope="row">${label}</th><td colspan="12"><span>${label==="Earnings"?"Monthly earning components":"Monthly deduction components"}</span></td></tr>`;
-  const componentRow=(def,kind)=>{const [label,,getter]=def;const cls=kind==="earning"?"salary-earning-row":"salary-deduction-row";const labelRate=label==="DA"?null:months.map(m=>percentFor(label,m)).find(Boolean);return `<tr class="${cls}"><th scope="row"><span class="salary-component-label">${escapeHTML(label)}</span>${labelRate?`<span class="salary-rate-hint">${labelRate}</span>`:""}</th>${months.map(m=>`<td>${label==="DA"&&percentFor(label,m)?`<span class="salary-rate-hint salary-rate-cell">${percentFor(label,m)}</span>`:""}<span>${value(getter(m))}</span></td>`).join("")}</tr>`;};
-  const totals=[
-    ["Gross Pay","gross_pay"],["Total Deduction","total_deduction"],["Net Pay","net_pay"]
-  ];
+  const groupRow=(label,cls)=>`<tr class="salary-group-row ${cls}"><th scope="row">${label}</th><td colspan="12"></td></tr>`;
+  const componentRow=(def,kind)=>{
+    const [label,getter]=def,cls=kind==="earning"?"salary-earning-row":"salary-deduction-row";
+    const labelRate=label==="DA"?null:months.map(m=>percentFor(label,m)).find(Boolean);
+    return `<tr class="${cls}"><th scope="row"><span class="salary-component-label">${escapeHTML(label)}</span>${labelRate?`<span class="salary-rate-hint">${labelRate}</span>`:""}</th>${months.map(m=>`<td>${label==="DA"&&percentFor(label,m)?`<span class="salary-rate-hint salary-rate-cell">${percentFor(label,m)}</span>`:""}<span>${value(getter(m))}</span></td>`).join("")}</tr>`;
+  };
+  const specialRow=(label,getter)=>`<tr class="salary-deduction-row"><th scope="row"><span class="salary-component-label">${label}</span></th>${months.map(m=>`<td><span>${value(getter(m))}</span></td>`).join("")}</tr>`;
+  const totals=[["Gross Pay","gross_pay"],["Total Deduction","total_deduction"],["Net Pay","net_pay"]];
   salaryRows.innerHTML=
-    `<tr class="salary-pay-scale-row"><th scope="row">Pay Scale</th>${months.map(m=>`<td>${value(originalBasic(m))}</td>`).join("")}</tr>`+
+    `<tr class="salary-pay-scale-row"><th scope="row">Basic Scale</th>${months.map(m=>`<td>${value(basicScale(m))}</td>`).join("")}</tr>`+
     groupRow("Earnings","salary-earnings-group")+
     earningDefs.map(d=>componentRow(d,"earning")).join("")+
     groupRow("Deductions","salary-deductions-group")+
     deductionDefs.map(d=>componentRow(d,"deduction")).join("")+
+    specialRow("HPL Deduction Current",hplCurrent)+
+    specialRow("HPL Deduction Arrears",hplArrears)+
     totals.map(([label,key])=>`<tr class="salary-total-row salary-${key.replace(/_/g,"-")}"><th scope="row">${label}</th>${months.map(m=>`<td>${value(summaryByMonth[m]?.[key])}</td>`).join("")}</tr>`).join("");
   const total=key=>summaries.reduce((sum,r)=>sum+(Number(r[key])||0),0);
   document.querySelector("#annual-gross").textContent=money(total("gross_pay"));
   document.querySelector("#annual-deductions").textContent=money(total("total_deduction"));
   document.querySelector("#annual-net").textContent=money(total("net_pay"));
-  document.querySelector("#salary-data-status").textContent =
-    `Loaded ${months.length} monthly payroll records from private R2 storage for FY ${fy}. Figures are source records; Basic Pay is shown after HPL deduction where applicable.`;
+  document.querySelector("#salary-data-status").textContent=`Loaded ${months.length} monthly payroll records from private R2 storage for FY ${fy}. Figures are historical source records; Basic Pay is shown after HPL deduction where available.`;
 }
-
 function monthsElapsedInFY(fy, now=new Date()) {
   const startYear=Number(String(fy).slice(0,4));
   if(!Number.isFinite(startYear)) return 0;
