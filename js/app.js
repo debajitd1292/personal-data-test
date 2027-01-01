@@ -904,6 +904,7 @@ async function init() {
   try {
     status.textContent="Authenticating and loading private salary records…";
     const salaryFiles = await Promise.all([
+      loadR2CSV("salary_records_2023_24"),
       loadR2CSV("salary_records_2024_25"),
       loadR2CSV("salary_records_2025_26"),
       loadR2CSV("salary_records_2026_27")
