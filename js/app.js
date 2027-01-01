@@ -134,29 +134,32 @@ function calculateInputMonth(inputRows, config, fy, month){
   const daRate=latestDA(config.da,date);
   const rate=name=>latestEffectiveRate(config.allowances,name,date);
   const deductionRate=name=>latestEffectiveRate(config.deductions,name,date);
-  const da=daRate?basic*daRate.rate/100:0;
+  // Percentage-based components use Basic Scale before HPL.
+  // EPF and VPF use Basic Pay after HPL plus DA calculated on Basic Scale.
+  const da=daRate?basicScale*daRate.rate/100:0;
   const caRate=rate("CA"),neRate=rate("NE"),hraRate=rate("HRA");
   const epfRate=deductionRate("EPF"),vpfRate=deductionRate("VPF"),hrrRate=deductionRate("HRR");
+  const basicPlusDA=basic+da;
   const modeRows=config.accommodation.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=date;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From));
   const mode=String(modeRows.at(-1)?.Mode||"LEASE").toUpperCase();
   const useHra=mode==="HRA";
   const fixed=name=>fixedAmountAt(config.fixed,name,date);
   const earnings=[
-    ["Basic Pay",basic],["DA",da],["CA Allowance",caRate?basic*caRate.rate/100:0],
-    ["NE Allowance",neRate?basic*neRate.rate/100:0],
+    ["Basic Pay",basic],["DA",da],["CA Allowance",caRate?basicScale*caRate.rate/100:0],
+    ["NE Allowance",neRate?basicScale*neRate.rate/100:0],
     ["Shift Allowance",inputValue(source,["Shift Allowance"])],
-    ["HRA",useHra&&hraRate?basic*hraRate.rate/100:0],
+    ["HRA",useHra&&hraRate?basicScale*hraRate.rate/100:0],
     ["Out of Pocket",inputValue(source,["Out of Pocket"])],
     ["C.OFF Encashment",inputValue(source,["C Off Encashment"])],
     ["PRP",inputValue(source,["PRP"])],
     ["Other Allowances",inputValue(source,["Other Allowances","Other Allowance"])]
   ];
   const deductions=[
-    ["EPF",epfRate?(basic+da)*epfRate.rate/100:0],
-    ["VPF",vpfRate?(basic+da)*vpfRate.rate/100:0],
+    ["EPF",epfRate?basicPlusDA*epfRate.rate/100:0],
+    ["VPF",vpfRate?basicPlusDA*vpfRate.rate/100:0],
     ["TDS",inputValue(source,["TDS"])],
     ["Professional Tax",fixed("Professional Tax")],
-    ["HRR",mode==="LEASE"&&hrrRate?basic*hrrRate.rate/100:0],
+    ["HRR",mode==="LEASE"&&hrrRate?basicScale*hrrRate.rate/100:0],
     ["Meal Coupon",fixed("Meal Coupon")],
     ["BOA",fixed("BOA")],
     ["SWC",fixed("SWC")],
@@ -193,7 +196,7 @@ function renderInputSalary(inputRows, config, fy){
     const remark=remarkFor(months[i],aliases[r.name]||[r.name]);
     return '<td>'+(r.name==="DA"&&rateFor(r.name,months[i])?'<span class="salary-rate-hint salary-rate-cell">'+escapeHTML(rateFor(r.name,months[i]))+'</span>':"")+'<span>'+money(v)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';
   }).join("")+'</tr>';
-  const group=label=>'<tr class="salary-group-row"><th scope="row">'+label+'</th><td colspan="12"></td></tr>';
+  const group=label=>'<tr class="salary-group-row '+(label==="Earnings"?"salary-earnings-group":"salary-deductions-group")+'"><th scope="row">'+label+'</th><td colspan="12"></td></tr>';
   const totals=[["Gross Pay","gross"],["Total Deduction","totalDeduction"],["Net Pay","net"]];
   target.innerHTML='<tr class="salary-pay-scale-row"><th scope="row">Basic Scale</th>'+calculated.map(x=>{const remark=remarkFor(x.month,["Basic Scale"]);return '<td><span>'+money(x.basicScale)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>'+
     group("Earnings")+earnings.map(r=>rowHTML(r,"salary-earning-row")).join("")+
@@ -736,12 +739,12 @@ async function loadAttendanceData(){
 
 function renderCTCFromInputs(inputRows,config,fy,latestMonth){
   const model=calculateInputMonth(inputRows,config,fy,latestMonth);
-  const basic=model.basic,da=model.da,base=basic+da,mode=model.mode;
+  const basic=model.basic,basicScale=model.basicScale,da=model.da,base=basic+da,mode=model.mode;
   const rows=[
-    ["Basic","Basic Scale less HPL Current",basic],["DA","Effective DA rate",da],["NE Allowance","10% of Basic",basic*.10],
-    ["HRA",mode==="HRA"?"9% of Basic":"Not applicable in Lease mode",mode==="HRA"?basic*.09:0],
-    ["HRR",mode==="HRA"?"2.5% of Basic":"Not applicable in Lease mode",mode==="HRA"?basic*.025:0],
-    ["Lease","0 in source CTC workbook",0],["Cafeteria Allowance","35% of Basic",basic*.35],["CMER","90 litres × ₹100 per litre",9000],
+    ["Basic","Basic Scale less HPL Current",basic],["DA","Effective DA rate on Basic Scale",da],["NE Allowance","10% of Basic Scale",basicScale*.10],
+    ["HRA",mode==="HRA"?"9% of Basic Scale":"Not applicable in Lease mode",mode==="HRA"?basicScale*.09:0],
+    ["HRR",mode==="HRA"?"2.5% of Basic Scale":"Not applicable in Lease mode",mode==="HRA"?basicScale*.025:0],
+    ["Lease","0 in source CTC workbook",0],["Cafeteria Allowance","35% of Basic Scale",basicScale*.35],["CMER","90 litres × ₹100 per litre",9000],
     ["Shift Allowance","Latest monthly input",inputValue(Object.fromEntries(inputRows.filter(r=>r.financial_year===fy&&r.month===latestMonth).map(r=>[r.component,r.amount])),["Shift Allowance"])],
     ["C Off Encashment","Latest monthly input",inputValue(Object.fromEntries(inputRows.filter(r=>r.financial_year===fy&&r.month===latestMonth).map(r=>[r.component,r.amount])),["C Off Encashment"])],
     ["PF Contribution by Employer","12% of Basic + DA",base*.12],["Performance Related Pay","₹2,00,000 per year",200000/12],
