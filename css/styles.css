@@ -263,3 +263,23 @@ body.page-attendance #page-subtitle{display:none}
   #panel-claims #medical-claims-rows td:nth-child(3),
   #panel-claims #medical-claims-rows td:nth-child(4){width:26.5%}
 }
+
+/* Premium monthly pay matrix: distinct earnings and deductions */
+.salary-matrix{border:1px solid #dce5ed!important;border-radius:17px;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(25,48,72,.055)}
+.salary-matrix th,.salary-matrix td{border-bottom:1px solid #e8edf2}
+.salary-matrix thead th{background:linear-gradient(180deg,#eef4f8,#e8eff5);color:#40556a;font-weight:750;letter-spacing:.01em}
+.salary-matrix .salary-pay-scale-row th,.salary-matrix .salary-pay-scale-row td{background:#f4f7fa;color:#263d52;font-weight:750}
+.salary-matrix .salary-group-row th,.salary-matrix .salary-group-row td{padding-top:10px;padding-bottom:10px;text-align:left!important;font-size:11px;font-weight:800;letter-spacing:.075em;text-transform:uppercase}
+.salary-matrix .salary-group-row td span{font-size:10px;font-weight:550;letter-spacing:0;text-transform:none;opacity:.68}
+.salary-matrix .salary-earnings-group th,.salary-matrix .salary-earnings-group td{background:#eaf6ef;color:#176b3b;border-top:1px solid #d1e9d9}
+.salary-matrix .salary-deductions-group th,.salary-matrix .salary-deductions-group td{background:#fff1e9;color:#a94e20;border-top:1px solid #f3d9ca}
+.salary-matrix .salary-earning-row th{color:#176b3b;background:#f3faf5}
+.salary-matrix .salary-earning-row td{background:#fbfefc}
+.salary-matrix .salary-deduction-row th{color:#a65329;background:#fff8f4}
+.salary-matrix .salary-deduction-row td{background:#fffdfb}
+.salary-matrix .salary-rate-hint{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:999px;background:rgba(100,116,139,.10);color:#64748b;font-size:9px;font-weight:750;line-height:1.35;vertical-align:middle;white-space:nowrap}
+.salary-matrix .salary-rate-cell{display:table;margin:0 auto 3px}
+.salary-matrix .salary-total-row th,.salary-matrix .salary-total-row td{background:#eef3f8;color:#263d52;border-top:1px solid #d8e2ec}
+.salary-matrix .salary-net-pay th,.salary-matrix .salary-net-pay td{background:#e8f0f8;color:#183d5c;font-size:1.02em}
+.salary-matrix tbody tr:last-child th,.salary-matrix tbody tr:last-child td{border-bottom:0}
+@media(max-width:600px){.salary-matrix{border-radius:14px}.salary-matrix .salary-group-row th,.salary-matrix .salary-group-row td{font-size:10px;padding-top:9px;padding-bottom:9px}.salary-matrix .salary-rate-hint{font-size:8px;padding:2px 5px}}
