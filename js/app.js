@@ -164,22 +164,31 @@ function renderInputSalary(inputRows, config, fy){
   const defs=[["Earnings","earnings"],["Deductions","deductions"]];
   const rowsFor=key=>{const names=[...new Set(calculated.flatMap(x=>x[key].map(y=>y[0])))];return names.map(name=>({name,values:calculated.map(x=>x[key].find(y=>y[0]===name)?.[1]??0)}));};
   const earnings=rowsFor("earnings"),deductions=rowsFor("deductions");
-  const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row">'+escapeHTML(r.name)+'</th>'+r.values.map(v=>'<td>'+money(v)+'</td>').join("")+'</tr>';
-  const group=label=>'<tr class="salary-group-row"><th scope="row">'+label+'</th><td colspan="12"><span>Calculated monthly '+label.toLowerCase()+'</span></td></tr>';
+  const rateFor=(component,month)=>{
+    const model=calculated.find(x=>x.month===month);
+    const basic=model?.basic||0,base=basic+(model?.da||0);
+    const rateRows=component==="DA"?config.da:component==="CA Allowance"||component==="NE Allowance"||component==="HRA"?config.allowances:config.deductions;
+    const lookup=component==="DA"?latestDA(rateRows,new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1)):latestEffectiveRate(rateRows,component==="CA Allowance"?"CA":component==="NE Allowance"?"NE":component,new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1));
+    if(!lookup)return "";
+    const rate=lookup.rate;
+    const applicableBase=component==="EPF"||component==="VPF"?base:basic;
+    return rate+"%";
+  };
+  const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row"><span class="salary-component-label">'+escapeHTML(r.name)+'</span>'+((["DA","CA Allowance","NE Allowance","EPF","VPF","HRA","HRR"].includes(r.name)&&rateFor(r.name,months[0]))?'<span class="salary-rate-hint">'+escapeHTML(rateFor(r.name,months[0]))+'</span>':"")+'</th>'+r.values.map((v,i)=>'<td>'+((r.name==="DA"||r.name==="CA Allowance"||r.name==="NE Allowance"||r.name==="EPF"||r.name==="VPF"||r.name==="HRA"||r.name==="HRR")&&rateFor(r.name,months[i])?'<span class="salary-rate-hint salary-rate-cell">'+escapeHTML(rateFor(r.name,months[i]))+'</span>':"")+'<span>'+money(v)+'</span></td>').join("")+'</tr>';
+  const group=label=>'<tr class="salary-group-row"><th scope="row">'+label+'</th><td colspan="12"></td></tr>';
   const totals=[["Gross Pay","gross"],["Total Deduction","totalDeduction"],["Net Pay","net"]];
   target.innerHTML='<tr class="salary-pay-scale-row"><th scope="row">Basic Scale</th>'+calculated.map(x=>'<td>'+money(x.basicScale)+'</td>').join("")+'</tr>'+
     group("Earnings")+earnings.map(r=>rowHTML(r,"salary-earning-row")).join("")+
     group("Deductions")+deductions.map(r=>rowHTML(r,"salary-deduction-row")).join("")+
-    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Current <small>(already adjusted in Basic Pay)</small></th>'+calculated.map(x=>'<td>'+money(x.hplCurrent)+'</td>').join("")+'</tr>'+
-    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Arrears <small>(informational)</small></th>'+calculated.map(x=>'<td>'+money(x.hplArrears)+'</td>').join("")+'</tr>'+
+    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Current</th>'+calculated.map(x=>'<td>'+money(x.hplCurrent)+'</td>').join("")+'</tr>'+
+    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Arrears</th>'+calculated.map(x=>'<td>'+money(x.hplArrears)+'</td>').join("")+'</tr>'+
     totals.map(([label,key])=>'<tr class="salary-total-row"><th scope="row">'+label+'</th>'+calculated.map(x=>'<td>'+money(x[key])+'</td>').join("")+'</tr>').join("");
   document.querySelector("#annual-gross").textContent=money(calculated.reduce((n,x)=>n+x.gross,0));
   document.querySelector("#annual-deductions").textContent=money(calculated.reduce((n,x)=>n+x.totalDeduction,0));
   document.querySelector("#annual-net").textContent=money(calculated.reduce((n,x)=>n+x.net,0));
-  document.querySelector("#salary-data-status").textContent='Calculated '+months.length+' monthly records from INPUT rows and effective-dated private R2 rates for FY '+fy+'. HPL Current is deducted through Basic Pay and excluded from deductions; HPL Arrears is informational only.';
+  document.querySelector("#salary-data-status").textContent='FY '+fy+' · '+months.length+' monthly records';
   return calculated;
 }
-
 function renderSalary(earnings, deductions, summary, fy) {
   const salaryRows=document.querySelector("#salary-rows");
   const summaries=summary.filter(r=>r.financial_year===fy);
