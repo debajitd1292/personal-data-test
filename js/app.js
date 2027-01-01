@@ -174,14 +174,23 @@ function renderInputSalary(inputRows, config, fy){
     const applicableBase=component==="EPF"||component==="VPF"?base:basic;
     return rate+"%";
   };
-  const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row"><span class="salary-component-label">'+escapeHTML(r.name)+'</span>'+((r.name!=="DA"&&["CA Allowance","NE Allowance","EPF","VPF","HRA","HRR"].includes(r.name)&&rateFor(r.name,months[0]))?'<span class="salary-rate-hint">'+escapeHTML(rateFor(r.name,months[0]))+'</span>':"")+'</th>'+r.values.map((v,i)=>'<td>'+(r.name==="DA"&&rateFor(r.name,months[i])?'<span class="salary-rate-hint salary-rate-cell">'+escapeHTML(rateFor(r.name,months[i]))+'</span>':"")+'<span>'+money(v)+'</span></td>').join("")+'</tr>';
+  const remarkFor=(month,names)=>{
+    const wanted=names.map(normalizeComponent);
+    const record=inputRows.find(row=>row.financial_year===fy&&row.month===month&&String(row.record_type||"").toUpperCase()==="INPUT"&&wanted.includes(normalizeComponent(row.component)));
+    return String(record?.remark||"").trim();
+  };
+  const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row"><span class="salary-component-label">'+escapeHTML(r.name)+'</span>'+((r.name!=="DA"&&["CA Allowance","NE Allowance","EPF","VPF","HRA","HRR"].includes(r.name)&&rateFor(r.name,months[0]))?'<span class="salary-rate-hint">'+escapeHTML(rateFor(r.name,months[0]))+'</span>':"")+'</th>'+r.values.map((v,i)=>{
+    const aliases={"CA Allowance":["CA Allowance","CA"],"NE Allowance":["NE Allowance","NE"],"C.OFF Encashment":["C Off Encashment","C.OFF Encashment"],"Other Allowances":["Other Allowances","Other Allowance"]};
+    const remark=remarkFor(months[i],aliases[r.name]||[r.name]);
+    return '<td>'+(r.name==="DA"&&rateFor(r.name,months[i])?'<span class="salary-rate-hint salary-rate-cell">'+escapeHTML(rateFor(r.name,months[i]))+'</span>':"")+'<span>'+money(v)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';
+  }).join("")+'</tr>';
   const group=label=>'<tr class="salary-group-row"><th scope="row">'+label+'</th><td colspan="12"></td></tr>';
   const totals=[["Gross Pay","gross"],["Total Deduction","totalDeduction"],["Net Pay","net"]];
-  target.innerHTML='<tr class="salary-pay-scale-row"><th scope="row">Basic Scale</th>'+calculated.map(x=>'<td>'+money(x.basicScale)+'</td>').join("")+'</tr>'+
+  target.innerHTML='<tr class="salary-pay-scale-row"><th scope="row">Basic Scale</th>'+calculated.map(x=>{const remark=remarkFor(x.month,["Basic Scale"]);return '<td><span>'+money(x.basicScale)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>'+
     group("Earnings")+earnings.map(r=>rowHTML(r,"salary-earning-row")).join("")+
     group("Deductions")+deductions.map(r=>rowHTML(r,"salary-deduction-row")).join("")+
-    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Current</th>'+calculated.map(x=>'<td>'+money(x.hplCurrent)+'</td>').join("")+'</tr>'+
-    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Arrears</th>'+calculated.map(x=>'<td>'+money(x.hplArrears)+'</td>').join("")+'</tr>'+
+    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Current</th>'+calculated.map(x=>{const remark=remarkFor(x.month,["HPL Deduction Current"]);return '<td><span>'+money(x.hplCurrent)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>'+
+    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Arrears</th>'+calculated.map(x=>{const remark=remarkFor(x.month,["HPL Deduction Arrears"]);return '<td><span>'+money(x.hplArrears)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>'+
     totals.map(([label,key])=>'<tr class="salary-total-row"><th scope="row">'+label+'</th>'+calculated.map(x=>'<td>'+money(x[key])+'</td>').join("")+'</tr>').join("");
   document.querySelector("#annual-gross").textContent=money(calculated.reduce((n,x)=>n+x.gross,0));
   document.querySelector("#annual-deductions").textContent=money(calculated.reduce((n,x)=>n+x.totalDeduction,0));
