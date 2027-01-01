@@ -290,10 +290,13 @@ function monthsElapsedInFY(fy, now=new Date()) {
   return Math.min(12,Math.max(0,(now.getFullYear()-startYear)*12+now.getMonth()-3+1));
 }
 function monthWithinFYToDate(month,fy,now=new Date()) {
-  if(!/^\d{4}-\d{2}$/.test(String(month||""))||String(month).slice(0,4)!==String(fy).slice(0,4)) return false;
+  const key=String(month||"");
   const startYear=Number(String(fy).slice(0,4));
-  const offset=(Number(String(month).slice(0,4))-startYear)*12+Number(String(month).slice(5,7))-4;
-  return offset>=0&&offset<monthsElapsedInFY(fy,now);
+  if(!/^\d{4}-\d{2}$/.test(key)||!Number.isFinite(startYear)) return false;
+  const fyStart=`${startYear}-04`;
+  const fyEnd=`${startYear+1}-03`;
+  const currentMonth=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+  return key>=fyStart&&key<=fyEnd&&key<=currentMonth;
 }
 function getLeaseTaxableValue(fy, accommodationRows=[], salaryData=null) {
   const startYear=Number(String(fy).slice(0,4));
