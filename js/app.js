@@ -174,7 +174,7 @@ function renderInputSalary(inputRows, config, fy){
     const applicableBase=component==="EPF"||component==="VPF"?base:basic;
     return rate+"%";
   };
-  const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row"><span class="salary-component-label">'+escapeHTML(r.name)+'</span>'+((["DA","CA Allowance","NE Allowance","EPF","VPF","HRA","HRR"].includes(r.name)&&rateFor(r.name,months[0]))?'<span class="salary-rate-hint">'+escapeHTML(rateFor(r.name,months[0]))+'</span>':"")+'</th>'+r.values.map((v,i)=>'<td>'+((r.name==="DA"||r.name==="CA Allowance"||r.name==="NE Allowance"||r.name==="EPF"||r.name==="VPF"||r.name==="HRA"||r.name==="HRR")&&rateFor(r.name,months[i])?'<span class="salary-rate-hint salary-rate-cell">'+escapeHTML(rateFor(r.name,months[i]))+'</span>':"")+'<span>'+money(v)+'</span></td>').join("")+'</tr>';
+  const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row"><span class="salary-component-label">'+escapeHTML(r.name)+'</span>'+((r.name!=="DA"&&["CA Allowance","NE Allowance","EPF","VPF","HRA","HRR"].includes(r.name)&&rateFor(r.name,months[0]))?'<span class="salary-rate-hint">'+escapeHTML(rateFor(r.name,months[0]))+'</span>':"")+'</th>'+r.values.map((v,i)=>'<td>'+(r.name==="DA"&&rateFor(r.name,months[i])?'<span class="salary-rate-hint salary-rate-cell">'+escapeHTML(rateFor(r.name,months[i]))+'</span>':"")+'<span>'+money(v)+'</span></td>').join("")+'</tr>';
   const group=label=>'<tr class="salary-group-row"><th scope="row">'+label+'</th><td colspan="12"></td></tr>';
   const totals=[["Gross Pay","gross"],["Total Deduction","totalDeduction"],["Net Pay","net"]];
   target.innerHTML='<tr class="salary-pay-scale-row"><th scope="row">Basic Scale</th>'+calculated.map(x=>'<td>'+money(x.basicScale)+'</td>').join("")+'</tr>'+
