@@ -173,10 +173,10 @@ function calculateInputMonth(inputRows, config, fy, month){
     ["Meal Coupon",fixed("Meal Coupon")],
     ["BOA",fixed("BOA")],
     ["SWC",fixed("SWC")],
-    ["EPF Arr Deductions",inputValue(source,["EPF Arr Deductions","EPF Arr Deduction","EPF Arrear Deductions","EPF Arrear Deduction"])],
+    ["EPF Arr Deductions",-inputValue(source,["EPF Arr Deductions","EPF Arr Deduction","EPF Arrear Deductions","EPF Arrear Deduction"])],
     ["Other Deductions",inputValue(source,["Other Deductions","Other Deduction"])]
   ];
-  // HPL arrears reduce Gross Pay; EPF arrear recovery is a separate deduction.
+  // HPL arrears reduce Gross Pay; EPF arrear deductions offset regular deductions.
   const gross=earnings.reduce((n,x)=>n+x[1],0)-hplArrears;
   const totalDeduction=deductions.reduce((n,x)=>n+x[1],0);
   return {month,basicScale,basic,hplCurrent,hplArrears,earnings,deductions,gross,totalDeduction,net:gross-totalDeduction,da,mode};
