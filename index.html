@@ -158,12 +158,12 @@
         <div class="section-heading"><div><h2>Rate configuration</h2><p>Latest effective rate carries forward until a newer rate is supplied.</p></div><span class="muted-tag">CSV driven</span></div>
         <div class="callout"><strong>Carry-forward rule</strong><p>For a salary month, the engine selects the latest rate whose effective date is on or before that month. It never applies a future rate to an earlier month. If no initial rate exists, the component is flagged as missing rather than treated as zero.</p></div>
         <div id="rate-summary" class="rate-list"></div>
-        <p class="footnote">Edit the CSV files in data/configuration. Refresh the page to load the updated configuration.</p>
+        <p class="footnote">Configuration is loaded from private Cloudflare R2 storage. Update the corresponding R2 CSV and refresh the page.</p>
       </section>
 
       
     </main>
   </div>
-  <script src="js/app.js?v=20270101-05"></script>
+  <script src="js/app.js?v=20270101-06"></script>
 </body>
 </html>
