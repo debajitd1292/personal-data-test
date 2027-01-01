@@ -146,7 +146,7 @@ function calculateInputMonth(inputRows, config, fy, month){
   // EPF and VPF use Basic Pay after HPL plus DA calculated on Basic Scale.
   const da=daRate?basicScale*daRate.rate/100:0;
   const caRate=rate("CA"),neRate=rate("NE"),hraRate=rate("HRA");
-  const seRate=date<=new Date(2022,2,31)?rate("SE"):null;
+  const seRate=date<=new Date(2022,2,31)?(rate("SE")||{rate:4}):null;
   const epfRate=deductionRate("EPF"),vpfRate=deductionRate("VPF"),hrrRate=deductionRate("HRR");
   const basicPlusDA=basic+da;
   const modeRows=config.accommodation.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=date;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From));
@@ -191,6 +191,7 @@ function renderInputSalary(inputRows, config, fy){
     const rateRows=component==="DA"?config.da:["CA Allowance","NE Allowance","HRA","Special Allowance (SE)"].includes(component)?config.allowances:config.deductions;
     const rateComponent=component==="CA Allowance"?"CA":component==="NE Allowance"?"NE":component==="Special Allowance (SE)"?"SE":component;
     const lookup=component==="DA"?latestDA(rateRows,new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1)):latestEffectiveRate(rateRows,rateComponent,new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1));
+    if(!lookup&&component==="Special Allowance (SE)"&&month<="2022-03")return "4%";
     if(!lookup)return "";
     const rate=lookup.rate;
     const applicableBase=component==="EPF"||component==="VPF"?base:basic;
