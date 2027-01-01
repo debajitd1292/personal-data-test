@@ -78,11 +78,12 @@ async function loadR2CSV(file) {
   if (!response.ok) throw new Error(`R2 ${file}: HTTP ${response.status}`);
   return parseCSV(await response.text());
 }
-function renderRateSummary(da, allowances, deductions) {
+function renderRateSummary(da, allowances, deductions, fixedDeductions=[]) {
   const items = [
     ...da.map(r=>({name:`DA · from ${r.Effective_From}`,value:`${r.Rate}%`})),
     ...allowances.map(r=>({name:`${r.Component} · from ${r.Effective_From}`,value:`${r.Rate}%`})),
-    ...deductions.map(r=>({name:`${r.Component} · from ${r.Effective_From}`,value:`${r.Rate}%`}))
+    ...deductions.map(r=>({name:`${r.Component} · from ${r.Effective_From}`,value:`${r.Rate}%`})),
+    ...fixedDeductions.map(r=>({name:`${r.Component} · from ${r.Effective_From}`,value:money(r.Amount)+` / month`}))
   ];
   document.querySelector("#rate-summary").innerHTML = items.length
     ? items.map(x=>`<div class="rate-item"><span>${escapeHTML(x.name)}</span><strong>${escapeHTML(x.value)}</strong></div>`).join("")
@@ -599,12 +600,13 @@ async function init() {
       document.querySelector("#page-subtitle").textContent=activeButton.dataset.pageSubtitle;
     }
   }));
-  const [da,allowances,deductions] = await Promise.all([
+  const [da,allowances,deductions,fixedDeductions] = await Promise.all([
     loadLocalCSV("data/configuration/da_rate.csv"),
     loadLocalCSV("data/configuration/allowance_rates.csv"),
-    loadLocalCSV("data/configuration/deduction_rates.csv")
+    loadLocalCSV("data/configuration/deduction_rates.csv"),
+    loadLocalCSV("data/configuration/fixed_deduction_rates.csv")
   ]);
-  renderRateSummary(da,allowances,deductions);
+  renderRateSummary(da,allowances,deductions,fixedDeductions);
   const sampleDate = new Date(2026,0,1);
   const modeRows = await loadLocalCSV("data/configuration/accommodation.csv");
   const mode = modeRows.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=sampleDate;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From)).at(-1);
