@@ -120,11 +120,12 @@ function renderSalary(earnings, deductions, summary, fy) {
   const deductionByMonth=Object.fromEntries(months.map(m=>[m,indexComponents(deductions,m)]));
   const value=(v)=>v==null||v===""?"—":money(v);
   const hplDeduction=m=>Number(deductionByMonth[m]["HPL Deduction Current"]||deductionByMonth[m]["HPL Deduction"]||0);
+  const originalBasic=m=>Number(earningByMonth[m]["Basic"]??earningByMonth[m]["Basic Scale"]??earningByMonth[m]["Basic Pay"]??0);
   const rows=[
-    {label:"Original Basic",get:m=>value(earningByMonth[m]["Basic"])},
+    {label:"Original Basic",get:m=>value(originalBasic(m))},
     {label:"Basic Pay",get:m=>{
-      const original=Number(earningByMonth[m]["Basic"]||0);
-      return value(original-hplDeduction(m));
+      const sourceBasicPay=earningByMonth[m]["Basic Pay"];
+      return value(sourceBasicPay!==undefined&&sourceBasicPay!==""?sourceBasicPay:originalBasic(m)-hplDeduction(m));
     }},
     {label:"DA (%)",get:m=>{
       const basic=Number(earningByMonth[m]["Basic"]||0), da=Number(earningByMonth[m]["DA"]||0);
@@ -527,7 +528,7 @@ async function loadAttendanceData(){
 }
 
 function renderCTC(earnings, accommodationRows) {
-  const basicRows=earnings.filter(r=>String(r.component||'').trim().toLowerCase()==='basic' && Number.isFinite(Number(r.amount)) && Number(r.amount)>0 && /^\d{4}-\d{2}$/.test(String(r.month||''))).sort((a,b)=>a.month.localeCompare(b.month));
+  const basicRows=earnings.filter(r=>['basic','basic scale'].includes(String(r.component||'').trim().toLowerCase()) && Number.isFinite(Number(r.amount)) && Number(r.amount)>0 && /^\d{4}-\d{2}$/.test(String(r.month||''))).sort((a,b)=>a.month.localeCompare(b.month)||(['basic scale','basic'].indexOf(String(a.component||'').trim().toLowerCase())-['basic scale','basic'].indexOf(String(b.component||'').trim().toLowerCase())));
   if(!basicRows.length){document.querySelector('#ctc-status').textContent='No Basic value found in payslip records.';document.querySelector('#ctc-rows').innerHTML='<tr><td colspan="4" class="empty">A Basic component is not available in the loaded payslip data.</td></tr>';return;}
   const latest=basicRows[basicRows.length-1], basic=Number(latest.amount);
   const monthEarnings=earnings.filter(r=>r.month===latest.month);
