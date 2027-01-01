@@ -853,6 +853,9 @@ async function init() {
       document.querySelector("#page-subtitle").textContent=activeButton.dataset.pageSubtitle;
     }
   }));
+  // Start ECO loading independently so slow requests from other modules cannot block it.
+  initEcoModule();
+
   const [da,allowances,deductions,fixedDeductions,modeRows] = await Promise.all([
     loadR2CSV("da_rate"),
     loadR2CSV("allowance_rates"),
@@ -944,6 +947,5 @@ async function init() {
       document.querySelector(`#${id}`).innerHTML = '<tr><td colspan="2" class="empty">Tax source records unavailable.</td></tr>';
     }
   }
-  await initEcoModule();
 }
 document.addEventListener("DOMContentLoaded",init);
