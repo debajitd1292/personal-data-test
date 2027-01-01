@@ -591,7 +591,11 @@ async function init() {
   const status=document.querySelector("#salary-data-status");
   try {
     status.textContent="Authenticating and loading private salary records…";
-    const salaryRecords = await loadR2CSV("salary_records");
+    const salaryFiles = await Promise.all([
+      loadR2CSV("salary_records_2025_26"),
+      loadR2CSV("salary_records_2026_27")
+    ]);
+    const salaryRecords = salaryFiles.flat();
     const earnings = salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="EARNING")
       .map(r=>({financial_year:r.financial_year,month:r.month,component:r.component,amount:r.amount}));
     const deductionsData = salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="DEDUCTION")
