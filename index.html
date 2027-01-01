@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10243a">
   <title>Personal Data | Pay Slips</title>
-  <link rel="stylesheet" href="css/styles.css?v=20270101-05">
+  <link rel="stylesheet" href="css/styles.css?v=20270101-06">
 </head>
 <body>
   <div class="app-shell">
@@ -36,6 +36,7 @@
           <button class="tab" data-tab="tax" data-page-title="Tax" data-page-subtitle="Annual tax records and regime comparison."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg><span>Tax</span></button>
         <button class="tab" data-tab="accommodation" data-page-title="Accommodation" data-page-subtitle="Accommodation mode and lease comparison."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg><span>Stay</span></button>
         <button class="tab" data-tab="configuration" data-page-title="Rate Settings" data-page-subtitle="Effective-dated salary rate configuration."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.8z"/></svg><span>Rates</span></button>
+        <button class="tab" data-tab="eco" data-page-title="ECO" data-page-subtitle="CO/ECO register, application, availing and encashment tracking."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5M8 17h3"/><path d="M17 14v5"/></svg><span>ECO</span></button>
       </nav>
 
       <section class="panel active" id="panel-salary">
@@ -154,6 +155,37 @@
         <p class="footnote">The mode can change mid-year. The effective date determines which months use each arrangement.</p>
       </section>
 
+      <section class="panel" id="panel-eco">
+        <div class="section-heading"><div><h2>CO / ECO register</h2><p>Manage generated compensatory offs, applications, approvals, availing and encashment.</p></div><span class="muted-tag" id="eco-status">Connecting to private R2…</span></div>
+        <div class="metric-grid eco-metrics">
+          <article class="metric"><span>Total records</span><strong id="eco-total">—</strong></article>
+          <article class="metric"><span>Availed</span><strong id="eco-availed">—</strong></article>
+          <article class="metric"><span>Encashed</span><strong id="eco-encashed">—</strong></article>
+          <article class="metric"><span>Pending</span><strong id="eco-pending">—</strong></article>
+        </div>
+        <div class="eco-editor info-card">
+          <div class="section-heading"><div><h2 id="eco-form-title">Add CO / ECO record</h2><p>Dates are entered in the calendar and stored as DD-MM-YYYY.</p></div><button type="button" class="secondary-button" id="eco-reset">New record</button></div>
+          <form id="eco-form" class="eco-form">
+            <input type="hidden" id="eco-id">
+            <label>Generation date<input id="eco-gen-date" type="date" required></label>
+            <label>Occasion<input id="eco-occasion" type="text" maxlength="120" required placeholder="e.g. 2nd Saturday"></label>
+            <label>Availability status<select id="eco-availability"><option value="">Pending / Not availed</option><option value="Availed">Availed</option><option value="Encashed">Encashed</option></select></label>
+            <label>Availability date<input id="eco-avail-date" type="date"></label>
+            <label>Applied<select id="eco-applied"><option value="">Not recorded</option><option>Yes</option><option>No</option></select></label>
+            <label>Approved<select id="eco-approved"><option value="">Not recorded</option><option>Yes</option><option>No</option></select></label>
+            <label>Encashment amount<input id="eco-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+            <label>Total value<input id="eco-total-value" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+            <label>Credited<input id="eco-credited" type="text" placeholder="Optional"></label>
+            <label>Encashed in<input id="eco-encashed-in" type="text" placeholder="e.g. May'26"></label>
+            <div class="eco-form-actions"><button type="submit" id="eco-save">Save record</button><span class="footnote" id="eco-form-message" aria-live="polite"></span></div>
+          </form>
+        </div>
+        <div class="section-heading subheading"><div><h2>Record history</h2></div></div>
+        <div class="eco-filter-row"><label>Search records<input id="eco-search" type="search" placeholder="Search occasion, date or status"></label><label>Generation year<select id="eco-year-filter"><option value="ALL">All years</option></select></label><label>Status<select id="eco-status-filter"><option value="ALL">All statuses</option><option value="Pending">Pending</option><option value="Availed">Availed</option><option value="Encashed">Encashed</option></select></label></div>
+        <div class="table-wrap eco-table-wrap"><table class="eco-table"><thead><tr><th>Sl.</th><th>Generation date</th><th>Occasion</th><th>Status</th><th>Applied</th><th>Approved</th><th>Amount</th><th>Encashed in</th><th>Actions</th></tr></thead><tbody id="eco-rows"><tr><td colspan="9" class="empty">Loading ECO records…</td></tr></tbody></table></div>
+        <p class="footnote">Records are stored in private Cloudflare R2. Deletion is permanent and requires confirmation.</p>
+      </section>
+
       <section class="panel" id="panel-configuration">
         <div class="section-heading"><div><h2>Rate configuration</h2><p>Latest effective rate carries forward until a newer rate is supplied.</p></div><span class="muted-tag">CSV driven</span></div>
         <div class="callout"><strong>Carry-forward rule</strong><p>For a salary month, the engine selects the latest rate whose effective date is on or before that month. It never applies a future rate to an earlier month. If no initial rate exists, the component is flagged as missing rather than treated as zero.</p></div>
@@ -164,6 +196,6 @@
       
     </main>
   </div>
-  <script src="js/app.js?v=20270101-10"></script>
+  <script src="js/app.js?v=20270101-11"></script>
 </body>
 </html>
