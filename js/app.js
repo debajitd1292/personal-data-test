@@ -146,6 +146,7 @@ function calculateInputMonth(inputRows, config, fy, month){
   // EPF and VPF use Basic Pay after HPL plus DA calculated on Basic Scale.
   const da=daRate?basicScale*daRate.rate/100:0;
   const caRate=rate("CA"),neRate=rate("NE"),hraRate=rate("HRA");
+  const seRate=date<=new Date(2022,2,31)?rate("SE"):null;
   const epfRate=deductionRate("EPF"),vpfRate=deductionRate("VPF"),hrrRate=deductionRate("HRR");
   const basicPlusDA=basic+da;
   const modeRows=config.accommodation.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=date;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From));
@@ -153,7 +154,7 @@ function calculateInputMonth(inputRows, config, fy, month){
   const useHra=mode==="HRA";
   const fixed=name=>fixedAmountAt(config.fixed,name,date);
   const earnings=[
-    ["Basic Pay",basic],["DA",da],["CA Allowance",caRate?basicScale*caRate.rate/100:0],
+    ["Basic Pay",basic],["DA",da],...(seRate?[["Special Allowance (SE)",basicScale*seRate.rate/100]]:[]),["CA Allowance",caRate?basicScale*caRate.rate/100:0],
     ["NE Allowance",neRate?basicScale*neRate.rate/100:0],
     ["Shift Allowance",inputValue(source,["Shift Allowance"])],
     ["HRA",useHra&&hraRate?basicScale*hraRate.rate/100:0],
@@ -187,8 +188,9 @@ function renderInputSalary(inputRows, config, fy){
   const rateFor=(component,month)=>{
     const model=calculated.find(x=>x.month===month);
     const basic=model?.basic||0,base=basic+(model?.da||0);
-    const rateRows=component==="DA"?config.da:component==="CA Allowance"||component==="NE Allowance"||component==="HRA"?config.allowances:config.deductions;
-    const lookup=component==="DA"?latestDA(rateRows,new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1)):latestEffectiveRate(rateRows,component==="CA Allowance"?"CA":component==="NE Allowance"?"NE":component,new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1));
+    const rateRows=component==="DA"?config.da:["CA Allowance","NE Allowance","HRA","Special Allowance (SE)"].includes(component)?config.allowances:config.deductions;
+    const rateComponent=component==="CA Allowance"?"CA":component==="NE Allowance"?"NE":component==="Special Allowance (SE)"?"SE":component;
+    const lookup=component==="DA"?latestDA(rateRows,new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1)):latestEffectiveRate(rateRows,rateComponent,new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1));
     if(!lookup)return "";
     const rate=lookup.rate;
     const applicableBase=component==="EPF"||component==="VPF"?base:basic;
@@ -199,7 +201,7 @@ function renderInputSalary(inputRows, config, fy){
     const record=inputRows.find(row=>row.financial_year===fy&&row.month===month&&String(row.record_type||"").toUpperCase()==="INPUT"&&wanted.includes(normalizeComponent(row.component)));
     return String(record?.remark||"").trim();
   };
-  const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row"><span class="salary-component-label">'+escapeHTML(r.name==="CA Allowance"?"CA":r.name)+'</span>'+((r.name!=="DA"&&["CA Allowance","NE Allowance","EPF","VPF","HRA","HRR"].includes(r.name)&&rateFor(r.name,months[0]))?'<span class="salary-rate-hint">'+escapeHTML(rateFor(r.name,months[0]))+'</span>':"")+'</th>'+r.values.map((v,i)=>{
+  const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row"><span class="salary-component-label">'+escapeHTML(r.name==="CA Allowance"?"CA":r.name)+'</span>'+((r.name!=="DA"&&["CA Allowance","NE Allowance","Special Allowance (SE)","EPF","VPF","HRA","HRR"].includes(r.name)&&rateFor(r.name,months[0]))?'<span class="salary-rate-hint">'+escapeHTML(rateFor(r.name,months[0]))+'</span>':"")+'</th>'+r.values.map((v,i)=>{
     const aliases={"CA Allowance":["CA Allowance","CA"],"NE Allowance":["NE Allowance","NE"],"C.OFF Encashment":["C Off Encashment","C.OFF Encashment"],"Other Allowances":["Other Allowances","Other Allowance"]};
     const remark=remarkFor(months[i],aliases[r.name]||[r.name]);
     return '<td>'+(r.name==="DA"&&rateFor(r.name,months[i])?'<span class="salary-rate-hint salary-rate-cell">'+escapeHTML(rateFor(r.name,months[i]))+'</span>':"")+'<span>'+tableMoney(v)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';
