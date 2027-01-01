@@ -271,14 +271,53 @@ function renderSalary(earnings, deductions, summary, fy) {
     `Loaded ${months.length} monthly payroll records from private R2 storage for FY ${fy}. Figures are source records; Basic Pay is shown after HPL deduction where applicable.`;
 }
 
-function renderBenefitValues(rows, fy, claimTotals={}) {
+function getLeaseTaxableValue(fy, accommodationRows=[]) {
+  const startYear=Number(String(fy).slice(0,4));
+  if(!Number.isFinite(startYear)||!accommodationRows.length) return 0;
+  let total=0;
+  for(let offset=0;offset<12;offset++){
+    const monthDate=new Date(startYear,3+offset,1);
+    const active=accommodationRows
+      .map(row=>({row,date:parseDate(row.Effective_From)}))
+      .filter(x=>x.date&&x.date<=monthDate)
+      .sort((a,b)=>a.date-b.date)
+      .at(-1)?.row;
+    if(String(active?.Mode||"").trim().toUpperCase()!=="LEASE") continue;
+    const rawRate=active.Lease_Monthly_Rent??active.lease_monthly_rent??active.lease_rate??active.monthly_rent;
+    const rate=rawRate==null||String(rawRate).trim()===""?17500:claimNumber(rawRate);
+    total+=rate;
+  }
+  return total;
+}
+function getReimbursementTaxableTotals(claimsData, fy) {
+  if(!claimsData) return {medical:0,spectacles:0};
+  const medical=(claimsData.medical||[])
+    .filter(row=>claimRecordFY(row)===fy&&String(row.reimbursement_date||"").trim())
+    .reduce((sum,row)=>sum+claimNumber(row.reimbursed_amount),0);
+  const spectacles=(claimsData.other||[])
+    .filter(row=>String(row.category||"").toLowerCase().includes("spectacle")&&claimRecordFY(row)===fy&&String(row.reimbursement_date||"").trim())
+    .reduce((sum,row)=>sum+claimNumber(row.reimbursed_amount),0);
+  return {medical,spectacles};
+}
+function renderBenefitValues(rows, fy, claimTotals={}, reimbursementTotals={medical:0,spectacles:0}, leaseValue=0) {
   const selected = rows.filter(r => r.financial_year === fy);
   const groups = [
     { key: "Non-taxable section", title: "Non-taxable section", icon: "＋", cls: "green" },
     { key: "Taxable section", title: "Taxable section", icon: "§", cls: "amber" }
   ];
   document.querySelector("#benefit-value-groups").innerHTML = groups.map(group => {
-    const items = selected.filter(r => r.classification === group.key);
+    let items = selected.filter(r => r.classification === group.key);
+    if(group.key==="Taxable section"){
+      items=items.filter(r=>{
+        const key=String(r.benefit||"").toLowerCase().replace(/[^a-z]/g,"");
+        return !key.includes("medicalreimbursement")&&!key.includes("spectacle")&&!key.includes("lease");
+      });
+      items=items.concat([
+        {benefit:"Medical Reimbursement",amount_or_value:reimbursementTotals.medical},
+        {benefit:"Spectacles Reimbursement",amount_or_value:reimbursementTotals.spectacles},
+        {benefit:"Lease Value",amount_or_value:leaseValue}
+      ]);
+    }
     const body = items.length ? `<div class="benefit-list">${items.map(r => {
       const key=String(r.benefit||"").trim().toLowerCase();
       const computed=key.includes("mobile bill")?claimTotals.mobile:key==="cmer"?claimTotals.cmer:undefined;
@@ -325,7 +364,9 @@ function renderClaimRegister(rows, fy) {
 
 function renderBenefits(data, fy) {
   const claimTotals=renderMonthlyClaims(data.monthly, fy);
-  renderBenefitValues(data.values, fy, claimTotals);
+  const reimbursementTotals=getReimbursementTaxableTotals(window.__claimsR2Data,fy);
+  const leaseValue=getLeaseTaxableValue(fy,window.__accommodationRows||[]);
+  renderBenefitValues(data.values, fy, claimTotals, reimbursementTotals, leaseValue);
   const count = data.values.filter(r=>r.financial_year===fy).length +
     data.monthly.filter(r=>r.financial_year===fy).length;
   document.querySelector("#benefits-status").textContent = `${count} benefit and monthly claim records · FY ${fy}`;
@@ -412,6 +453,7 @@ async function loadClaimsData(){
   try{
     const [medical,other,eligibility,ppe,coupons,gifts]=await Promise.all([loadR2CSV("medical_claims"),loadR2CSV("other_claims"),loadR2CSV("claim_eligibility"),loadR2CSV("ppe_records"),loadR2CSV("gift_coupons"),loadR2CSV("non_cash_gifts")]);
     window.__claimsR2Data={medical,other,eligibility,ppe,coupons,gifts};
+    if(window.__benefitsR2Data) renderBenefits(window.__benefitsR2Data,document.querySelector("#fy-select").value);
     const select=document.querySelector("#claims-fy-select");
     const years=[...new Set([...medical,...other].map(claimRecordFY).filter(y=>y!=="Pending").concat([...coupons,...gifts].map(r=>r.financial_year).filter(Boolean)))].sort().reverse();
     select.innerHTML='<option value="ALL">All financial years</option>'+years.map(y=>'<option value="'+escapeHTML(y)+'">'+escapeHTML(y)+'</option>').join("")+'<option value="Pending">Pending reimbursement date</option>';
@@ -781,6 +823,7 @@ async function init() {
   const sampleDate = new Date(2026,0,1);
   const mode = modeRows.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=sampleDate;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From)).at(-1);
   if(mode) document.querySelector("#accommodation-mode").textContent=mode.Mode;
+  window.__accommodationRows=modeRows;
 
   loadAttendanceData();
   loadRegularizationData();
