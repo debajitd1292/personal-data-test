@@ -85,6 +85,13 @@ body.page-attendance .main-content{padding-top:24px}
 .salary-matrix thead th{position:sticky;top:0;z-index:3;text-align:center;background:#edf2f7}
 .salary-matrix th:first-child,.salary-matrix td:first-child{position:sticky;left:0;z-index:2;min-width:158px;width:158px;text-align:left;background:#f5f8fb;white-space:normal;box-shadow:2px 0 5px rgba(16,36,58,.07)}
 .salary-matrix thead th:first-child{z-index:4;background:#e8eef5}
+/* Keep the component column fixed while the monthly columns scroll horizontally. */
+.salary-matrix tbody th:first-child{position:sticky;left:0;z-index:2;background:#f5f8fb}
+.salary-matrix tbody .salary-total-row th:first-child{z-index:3;background:#e8eef5}
+.salary-matrix tbody .salary-group-row th:first-child{z-index:3;background:#edf2f7}
+.salary-matrix thead th:first-child{left:0;z-index:6}
+.salary-matrix-wrap{position:relative;isolation:isolate}
+
 .salary-matrix tbody th{font-weight:700;color:#30465c}
 .salary-matrix .salary-total-row th,.salary-matrix .salary-total-row td{background:#f0f5fb;font-weight:800;border-top:1px solid #d7e1ec}
 .salary-matrix .salary-total-row th{background:#e8eef5}
