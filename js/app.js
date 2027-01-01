@@ -72,11 +72,20 @@ async function loadLocalCSV(path) {
   catch(error) { console.warn("Could not load",path,error); return []; }
 }
 async function loadR2CSV(file) {
-  const response = await fetch(`${API_BASE}/api/files/read?file=${encodeURIComponent(file)}`, {
-    method: "GET", credentials: "include", cache: "no-store"
-  });
-  if (!response.ok) throw new Error(`R2 ${file}: HTTP ${response.status}`);
-  return parseCSV(await response.text());
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(`${API_BASE}/api/files/read?file=${encodeURIComponent(file)}`, {
+      method: "GET", credentials: "include", cache: "no-store", signal: controller.signal
+    });
+    if (!response.ok) throw new Error(`R2 ${file}: HTTP ${response.status}`);
+    return parseCSV(await response.text());
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error(`R2 ${file}: request timed out after 20 seconds. Check Cloudflare Access and the Worker response.`);
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 function renderRateSummary(da, allowances, deductions, fixedDeductions=[]) {
   const items = [
@@ -840,8 +849,11 @@ async function init() {
       document.querySelector("#page-subtitle").textContent=activeButton.dataset.pageSubtitle;
     }
   }));
-  // Start ECO loading independently so slow requests from other modules cannot block it.
+  // Start independent data modules before waiting for salary configuration.
   initEcoModule();
+  loadAttendanceData();
+  loadRegularizationData();
+  loadClaimsData();
 
   // Load configuration independently so one failed CSV cannot stop every dashboard module.
   const configNames=["da_rate","allowance_rates","deduction_rates","fixed_deduction_rates","accommodation"];
@@ -865,10 +877,6 @@ async function init() {
   const mode = modeRows.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=sampleDate;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From)).at(-1);
   if(mode) document.querySelector("#accommodation-mode").textContent=mode.Mode;
   window.__accommodationRows=modeRows;
-
-  loadAttendanceData();
-  loadRegularizationData();
-  loadClaimsData();
 
   const status=document.querySelector("#salary-data-status");
   try {
