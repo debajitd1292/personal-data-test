@@ -843,14 +843,24 @@ async function init() {
   // Start ECO loading independently so slow requests from other modules cannot block it.
   initEcoModule();
 
-  const [da,allowances,deductions,fixedDeductions,modeRows] = await Promise.all([
-    loadR2CSV("da_rate"),
-    loadR2CSV("allowance_rates"),
-    loadR2CSV("deduction_rates"),
-    loadR2CSV("fixed_deduction_rates"),
-    loadR2CSV("accommodation")
-  ]);
+  // Load configuration independently so one failed CSV cannot stop every dashboard module.
+  const configNames=["da_rate","allowance_rates","deduction_rates","fixed_deduction_rates","accommodation"];
+  const configResults=await Promise.allSettled(configNames.map(name=>loadR2CSV(name)));
+  const configErrors=[];
+  const configValues=configResults.map((result,index)=>{
+    if(result.status==="fulfilled") return result.value;
+    const message=result.reason?.message||String(result.reason||"Unknown error");
+    configErrors.push(configNames[index]+": "+message);
+    console.error("Configuration R2 load failed:",configNames[index],result.reason);
+    return [];
+  });
+  const [da,allowances,deductions,fixedDeductions,modeRows]=configValues;
+  window.__configLoadErrors=configErrors;
   renderRateSummary(da,allowances,deductions,fixedDeductions);
+  if(configErrors.length){
+    document.querySelector("#rate-summary").insertAdjacentHTML("beforeend",
+      '<p class="empty">Some configuration files could not be loaded: '+escapeHTML(configErrors.join("; "))+'</p>');
+  }
   const sampleDate = new Date(2026,0,1);
   const mode = modeRows.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=sampleDate;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From)).at(-1);
   if(mode) document.querySelector("#accommodation-mode").textContent=mode.Mode;
@@ -869,6 +879,7 @@ async function init() {
     ]);
     const salaryRecords = salaryFiles.flat();
     const inputRows=salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="INPUT");
+    if(inputRows.length&&configErrors.length) throw new Error("Salary inputs loaded, but required rate configuration is unavailable: "+configErrors.join("; "));
     const earnings = salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="EARNING")
       .map(r=>({financial_year:r.financial_year,month:r.month,component:r.component,amount:r.amount}));
     const deductionsData = salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="DEDUCTION")
