@@ -104,6 +104,14 @@ function money(value) {
   return value === "" || value == null || !Number.isFinite(n) ? "—" :
     "₹" + n.toLocaleString("en-IN",{maximumFractionDigits:0});
 }
+function tableMoney(value) {
+  const n=Number(value);
+  return value===""||value==null||!Number.isFinite(n)||n===0 ? "" : money(n);
+}
+function tableNumber(value) {
+  const n=Number(value);
+  return value===""||value==null||!Number.isFinite(n)||n===0 ? "" : String(n);
+}
 function monthLabel(iso) {
   const [year,month]=iso.split("-").map(Number);
   return new Date(year,month-1,1).toLocaleString("en-IN",{month:"short",year:"2-digit"});
@@ -194,16 +202,16 @@ function renderInputSalary(inputRows, config, fy){
   const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row"><span class="salary-component-label">'+escapeHTML(r.name==="CA Allowance"?"CA":r.name)+'</span>'+((r.name!=="DA"&&["CA Allowance","NE Allowance","EPF","VPF","HRA","HRR"].includes(r.name)&&rateFor(r.name,months[0]))?'<span class="salary-rate-hint">'+escapeHTML(rateFor(r.name,months[0]))+'</span>':"")+'</th>'+r.values.map((v,i)=>{
     const aliases={"CA Allowance":["CA Allowance","CA"],"NE Allowance":["NE Allowance","NE"],"C.OFF Encashment":["C Off Encashment","C.OFF Encashment"],"Other Allowances":["Other Allowances","Other Allowance"]};
     const remark=remarkFor(months[i],aliases[r.name]||[r.name]);
-    return '<td>'+(r.name==="DA"&&rateFor(r.name,months[i])?'<span class="salary-rate-hint salary-rate-cell">'+escapeHTML(rateFor(r.name,months[i]))+'</span>':"")+'<span>'+money(v)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';
+    return '<td>'+(r.name==="DA"&&rateFor(r.name,months[i])?'<span class="salary-rate-hint salary-rate-cell">'+escapeHTML(rateFor(r.name,months[i]))+'</span>':"")+'<span>'+tableMoney(v)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';
   }).join("")+'</tr>';
   const group=label=>'<tr class="salary-group-row '+(label==="Earnings"?"salary-earnings-group":"salary-deductions-group")+'"><th scope="row">'+label+'</th><td colspan="12"></td></tr>';
   const totals=[["Gross Pay","gross"],["Total Deduction","totalDeduction"],["Net Pay","net"]];
-  target.innerHTML='<tr class="salary-pay-scale-row"><th scope="row">Basic Scale</th>'+calculated.map(x=>{const remark=remarkFor(x.month,["Basic Scale"]);return '<td><span>'+money(x.basicScale)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>'+
+  target.innerHTML='<tr class="salary-pay-scale-row"><th scope="row">Basic Scale</th>'+calculated.map(x=>{const remark=remarkFor(x.month,["Basic Scale"]);return '<td><span>'+tableMoney(x.basicScale)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>'+
     group("Earnings")+earnings.map(r=>rowHTML(r,"salary-earning-row")).join("")+
     group("Deductions")+deductions.map(r=>rowHTML(r,"salary-deduction-row")).join("")+
     '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Current</th>'+calculated.map(x=>{const remark=remarkFor(x.month,["HPL Deduction Current"]);return '<td><span>'+money(x.hplCurrent)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>'+
     '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Arrears</th>'+calculated.map(x=>{const remark=remarkFor(x.month,["HPL Deduction Arrears"]);return '<td><span>'+money(x.hplArrears)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>'+
-    totals.map(([label,key])=>'<tr class="salary-total-row"><th scope="row">'+label+'</th>'+calculated.map(x=>'<td>'+money(x[key])+'</td>').join("")+'</tr>').join("");
+    totals.map(([label,key])=>'<tr class="salary-total-row"><th scope="row">'+label+'</th>'+calculated.map(x=>'<td>'+tableMoney(x[key])+'</td>').join("")+'</tr>').join("");
   document.querySelector("#annual-gross").textContent=money(calculated.reduce((n,x)=>n+x.gross,0));
   document.querySelector("#annual-deductions").textContent=money(calculated.reduce((n,x)=>n+x.totalDeduction,0));
   document.querySelector("#annual-net").textContent=money(calculated.reduce((n,x)=>n+x.net,0));
@@ -227,7 +235,7 @@ function renderSalary(earnings, deductions, summary, fy) {
   const deductionByMonth=Object.fromEntries(months.map(m=>[m,indexComponents(deductions,m)]));
   const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const get=(source,names)=>{for(const name of names){const key=Object.keys(source).find(k=>norm(k)===norm(name));if(key!==undefined&&source[key]!==""&&source[key]!=null)return source[key];}return null;};
-  const value=v=>v==null||v===""?"—":money(v);
+  const value=v=>v==null||v===""?"":tableMoney(v);
   const hplCurrent=m=>Number(get(deductionByMonth[m],["HPL Deduction Current","HPL Deduction","HPL"])||0);
   const hplArrears=m=>Number(get(deductionByMonth[m],["HPL Deduction Arrears","HPL Arrears"])||0);
   const basicScale=m=>Number(get(earningByMonth[m],["Basic Scale","Pay Scale","Basic"])||0);
@@ -398,8 +406,8 @@ function renderMonthlyClaims(rows, fy) {
   const target=document.querySelector("#monthly-claims-rows");
   target.innerHTML=months.length?months.map(month=>{
     const values=byMonth.get(month);
-    return `<tr><th scope="row">${escapeHTML(monthLabel(month))}</th><td>${values.mobile==null?"—":money(values.mobile)}</td><td>${values.cmer==null?"—":money(values.cmer)}</td></tr>`;
-  }).join("")+`<tr class="claims-total-row"><th scope="row">Total</th><td>${money(totals.mobile)}</td><td>${money(totals.cmer)}</td></tr>`:'<tr><td colspan="3" class="empty">No monthly claims for this financial year.</td></tr>';
+    return `<tr><th scope="row">${escapeHTML(monthLabel(month))}</th><td>${values.mobile==null?"":tableMoney(values.mobile)}</td><td>${values.cmer==null?"":tableMoney(values.cmer)}</td></tr>`;
+  }).join("")+`<tr class="claims-total-row"><th scope="row">Total</th><td>${tableMoney(totals.mobile)}</td><td>${tableMoney(totals.cmer)}</td></tr>`:'<tr><td colspan="3" class="empty">No monthly claims for this financial year.</td></tr>';
   return totals;
 }
 
@@ -408,7 +416,7 @@ function renderClaimRegister(rows, fy) {
   const target = document.querySelector("#claim-register-rows");
   target.innerHTML = selected.length ? selected.map(r => `
     <tr><td>${escapeHTML(r.claim_type || "—")}</td>
-    <td>${money(r.amount)}</td></tr>`).join("") :
+    <td>${tableMoney(r.amount)}</td></tr>`).join("") :
     '<tr><td colspan="2" class="empty">No claim-register entries for this financial year.</td></tr>';
 }
 
@@ -455,11 +463,11 @@ function renderClaims(data,fy){
   };
   const categoryRank=name=>{const key=categoryKey(name);const idx=categorySequence.findIndex(label=>(categoryAliases[categoryKey(label)]||[categoryKey(label)]).includes(key));return idx<0?categorySequence.length:idx;};
   const summary=[...categories.entries()].sort((a,b)=>categoryRank(a[0])-categoryRank(b[0])||a[0].localeCompare(b[0]));
-  document.querySelector("#claims-category-summary").innerHTML=summary.length?summary.map(([name,x])=>"<tr><td>"+escapeHTML(name)+"</td><td>"+x.count+"</td><td>"+money(x.claimed)+"</td><td>"+money(x.reimbursed)+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No claim records for this selection.</td></tr>';
+  document.querySelector("#claims-category-summary").innerHTML=summary.length?summary.map(([name,x])=>"<tr><td>"+escapeHTML(name)+"</td><td>"+x.count+"</td><td>"+tableMoney(x.claimed)+"</td><td>"+tableMoney(x.reimbursed)+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No claim records for this selection.</td></tr>';
   document.querySelector("#medical-count").textContent=medical.length+" records";
-  document.querySelector("#medical-claims-rows").innerHTML=medical.length?medical.map(r=>{const claimed=claimNumber(r.claimed_amount),raw=r.reimbursed_amount,hasReimbursed=raw!==null&&raw!==undefined&&String(raw).trim()!=="";const reimbursed=hasReimbursed?claimNumber(raw):null;const status=!hasReimbursed?"processing":reimbursed===claimed?"settled":"partial";return "<tr class=\"medical-claim-"+status+"\"><td><span class=\"member-pill member-"+status+"\">"+escapeHTML(r.particulars||"—")+"</span></td><td>"+escapeHTML(claimDateDisplay(r.claim_date))+"</td><td>"+money(claimed)+"</td><td>"+(hasReimbursed?money(reimbursed):'<span class="processing-label">Processing</span>')+"</td></tr>";}).join(""):'<tr><td colspan="4" class="empty">No medical claims for this financial year.</td></tr>';
+  document.querySelector("#medical-claims-rows").innerHTML=medical.length?medical.map(r=>{const claimed=claimNumber(r.claimed_amount),raw=r.reimbursed_amount,hasReimbursed=raw!==null&&raw!==undefined&&String(raw).trim()!=="";const reimbursed=hasReimbursed?claimNumber(raw):null;const status=!hasReimbursed?"processing":reimbursed===claimed?"settled":"partial";return "<tr class=\"medical-claim-"+status+"\"><td><span class=\"member-pill member-"+status+"\">"+escapeHTML(r.particulars||"—")+"</span></td><td>"+escapeHTML(claimDateDisplay(r.claim_date))+"</td><td>"+tableMoney(claimed)+"</td><td>"+(hasReimbursed?tableMoney(reimbursed):'<span class="processing-label">Processing</span>')+"</td></tr>";}).join(""):'<tr><td colspan="4" class="empty">No medical claims for this financial year.</td></tr>';
   document.querySelector("#other-claims-count").textContent=other.length+" records";
-  document.querySelector("#other-claims-rows").innerHTML=other.length?other.map(r=>"<tr><td>"+escapeHTML(r.category||"—")+"</td><td>"+escapeHTML(r.item_or_particulars||r.slab_or_period||"—")+"</td><td>"+escapeHTML(claimDateDisplay(r.claim_date))+"</td><td>"+escapeHTML(claimDateDisplay(r.reimbursement_date))+"</td><td>"+money(r.claimed_amount)+"</td><td>"+money(r.reimbursed_amount)+"</td></tr>").join(""):'<tr><td colspan="6" class="empty">No other claims for this financial year.</td></tr>';
+  document.querySelector("#other-claims-rows").innerHTML=other.length?other.map(r=>"<tr><td>"+escapeHTML(r.category||"—")+"</td><td>"+escapeHTML(r.item_or_particulars||r.slab_or_period||"—")+"</td><td>"+escapeHTML(claimDateDisplay(r.claim_date))+"</td><td>"+escapeHTML(claimDateDisplay(r.reimbursement_date))+"</td><td>"+tableMoney(r.claimed_amount)+"</td><td>"+tableMoney(r.reimbursed_amount)+"</td></tr>").join(""):'<tr><td colspan="6" class="empty">No other claims for this financial year.</td></tr>';
   const eligibilityDate=value=>parseDate(value);
   const fmtEligibilityDate=date=>date?String(date.getDate()).padStart(2,"0")+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+date.getFullYear():"—";
   const addEligibilityYears=(date,years)=>{const d=new Date(date);d.setFullYear(d.getFullYear()+years);return d;};
@@ -492,7 +500,7 @@ function renderClaims(data,fy){
   document.querySelector("#ppe-records-rows").innerHTML=data.ppe.length?data.ppe.map(r=>"<tr><td>"+escapeHTML(r.category||"—")+"</td><td>"+escapeHTML(r.item||"—")+"</td><td>"+escapeHTML(r.year||"Not Recorded")+"</td><td>"+escapeHTML(claimDateDisplay(r.record_date))+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No PPE records.</td></tr>';
   const coupons=data.coupons.filter(r=>nonReimbursementFYMatch(r,fy));
   document.querySelector("#gift-coupons-count").textContent=coupons.length+" records";
-  document.querySelector("#gift-coupons-rows").innerHTML=coupons.length?coupons.map(r=>"<tr><td>"+escapeHTML(claimDateDisplay(r.date))+"</td><td>"+escapeHTML(r.occasion||"—")+"</td><td>"+escapeHTML(r.shop_or_issuer||"—")+"</td><td>"+money(r.amount)+"</td><td>"+escapeHTML(r.financial_year||"—")+"</td></tr>").join(""):'<tr><td colspan="5" class="empty">No Gift Coupon records for this financial year.</td></tr>';
+  document.querySelector("#gift-coupons-rows").innerHTML=coupons.length?coupons.map(r=>"<tr><td>"+escapeHTML(claimDateDisplay(r.date))+"</td><td>"+escapeHTML(r.occasion||"—")+"</td><td>"+escapeHTML(r.shop_or_issuer||"—")+"</td><td>"+tableMoney(r.amount)+"</td><td>"+escapeHTML(r.financial_year||"—")+"</td></tr>").join(""):'<tr><td colspan="5" class="empty">No Gift Coupon records for this financial year.</td></tr>';
   const gifts=data.gifts.filter(r=>nonReimbursementFYMatch(r,fy));
   document.querySelector("#non-cash-gifts-count").textContent=gifts.length+" records";
   document.querySelector("#non-cash-gifts-rows").innerHTML=gifts.length?gifts.map(r=>"<tr><td>"+escapeHTML(claimDateDisplay(r.date))+"</td><td>"+escapeHTML(r.occasion||"—")+"</td><td>"+escapeHTML(r.gift||"—")+"</td><td>"+escapeHTML(r.financial_year||"—")+"</td></tr>").join(""):'<tr><td colspan="4" class="empty">No non-cash Gift records for this financial year.</td></tr>';
@@ -631,7 +639,7 @@ function renderAttendance(year,month){
   const summaryCodes=[...shiftRows.filter(code=>(counts[code]||0)>0),...Object.keys(counts).filter(code=>!shiftRows.includes(code) && counts[code]>0).sort()];
   document.querySelector("#attendance-shift-summary").innerHTML=summaryCodes.length?summaryCodes.map(code=>{
     const allowance=SHIFT_ALLOWANCE[code]||0;
-    return `<tr><td><strong>${escapeHTML(code)}</strong></td><td>${counts[code]}</td><td>${allowance?money(counts[code]*allowance):"—"}</td></tr>`;
+    return `<tr><td><strong>${escapeHTML(code)}</strong></td><td>${counts[code]}</td><td>${allowance?tableMoney(counts[code]*allowance):""}</td></tr>`;
   }).join(""):'<tr><td colspan="3" class="empty">No attendance codes recorded for this month.</td></tr>';
   const cycle=allowanceForCycle(year,month);
   document.querySelector("#attendance-allowance").textContent=money(cycle.amount);
@@ -667,7 +675,7 @@ function renderAttendance(year,month){
     const hasClosing=group.some(r=>r.closing_balance!=="");
     const ok=!hasClosing?null:Math.abs(expected-closing)<0.011;
     const name=LEAVE_NAMES[code]||code;
-    return `<tr><td><strong>${escapeHTML(code)}</strong></td><td>${leaveDisplay(opening)}</td><td>${generated===0?"—":leaveDisplay(generated)}</td><td>${lapsed===0?"—":leaveDisplay(lapsed)}</td><td>${leaveDisplay(consumed)}</td><td>${leaveDisplay(closing)}</td></tr>`;
+    return `<tr><td><strong>${escapeHTML(code)}</strong></td><td>${tableNumber(opening)}</td><td>${tableNumber(generated)}</td><td>${tableNumber(lapsed)}</td><td>${tableNumber(consumed)}</td><td>${tableNumber(closing)}</td></tr>`;
   }).join("");
   document.querySelector("#attendance-leave-summary").innerHTML=leaveHTML;
 
