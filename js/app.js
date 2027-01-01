@@ -157,7 +157,7 @@ function renderSalary(earnings, deductions, summary, fy) {
     return null;
   };
   const groupRow=(label,cls)=>`<tr class="salary-group-row ${cls}"><th scope="row">${label}</th><td colspan="12"><span>${label==="Earnings"?"Monthly earning components":"Monthly deduction components"}</span></td></tr>`;
-  const componentRow=(def,kind)=>{const [label,,getter]=def;const cls=kind==="earning"?"salary-earning-row":"salary-deduction-row";return `<tr class="${cls}"><th scope="row"><span class="salary-component-label">${escapeHTML(label)}</span>${months.map(m=>percentFor(label,m)?`<span class="salary-rate-hint">${percentFor(label,m)}</span>`:"").find(Boolean)||""}</th>${months.map(m=>`<td>${value(getter(m))}</td>`).join("")}</tr>`;};
+  const componentRow=(def,kind)=>{const [label,,getter]=def;const cls=kind==="earning"?"salary-earning-row":"salary-deduction-row";const labelRate=label==="DA"?null:months.map(m=>percentFor(label,m)).find(Boolean);return `<tr class="${cls}"><th scope="row"><span class="salary-component-label">${escapeHTML(label)}</span>${labelRate?`<span class="salary-rate-hint">${labelRate}</span>`:""}</th>${months.map(m=>`<td>${label==="DA"&&percentFor(label,m)?`<span class="salary-rate-hint salary-rate-cell">${percentFor(label,m)}</span>`:""}<span>${value(getter(m))}</span></td>`).join("")}</tr>`;};
   const totals=[
     ["Gross Pay","gross_pay"],["Total Deduction","total_deduction"],["Net Pay","net_pay"]
   ];
