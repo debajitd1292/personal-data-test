@@ -281,7 +281,7 @@ function monthsElapsedInFY(fy, now=new Date()) {
   return Math.min(12,Math.max(0,(now.getFullYear()-startYear)*12+now.getMonth()-3+1));
 }
 function monthWithinFYToDate(month,fy,now=new Date()) {
-  if(!/^\\d{4}-\\d{2}$/.test(String(month||""))||String(month).slice(0,4)!==String(fy).slice(0,4)) return false;
+  if(!/^\d{4}-\d{2}$/.test(String(month||""))||String(month).slice(0,4)!==String(fy).slice(0,4)) return false;
   const startYear=Number(String(fy).slice(0,4));
   const offset=(Number(String(month).slice(0,4))-startYear)*12+Number(String(month).slice(5,7))-4;
   return offset>=0&&offset<monthsElapsedInFY(fy,now);
@@ -330,7 +330,8 @@ function getReimbursementTaxableTotals(claimsData, fy) {
   return {medical,spectacles};
 }
 function renderBenefitValues(rows, fy, claimTotals={}, reimbursementTotals={medical:0,spectacles:0}, leaseValue=0) {
-  const elapsedMonths=monthsElapsedInFY(fy);\n  const selected = rows.filter(r => r.financial_year === fy);
+  const elapsedMonths=monthsElapsedInFY(fy);
+  const selected = rows.filter(r => r.financial_year === fy);
   const groups = [
     { key: "Non-taxable section", title: "Non-taxable section", icon: "＋", cls: "green" },
     { key: "Taxable section", title: "Taxable section", icon: "§", cls: "amber" }
