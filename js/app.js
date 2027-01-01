@@ -766,11 +766,11 @@ function renderCTCFromInputs(inputRows,config,fy,latestMonth){
     ["EL Encashment","30 days × (Basic + DA) ÷ 360",base*30/360],["Defined Contribution Pension Scheme","4% of Basic + DA",base*.04],
     ["Post Retirement Medical Scheme","2% of Basic + DA",base*.02]
   ];
-  const total=rows.reduce((sum,row)=>sum+row[2],0),fmt=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+  const total=rows.reduce((sum,row)=>sum+row[2],0),fmt=n=>"₹"+Math.round(n).toLocaleString("en-IN"),fmtCell=n=>Number(n)===0?"":fmt(n);
   document.querySelector("#ctc-basic").textContent=fmt(basic);document.querySelector("#ctc-basic-month").textContent=monthLabel(latestMonth);
   document.querySelector("#ctc-monthly-total").textContent=fmt(total);document.querySelector("#ctc-annual-total").textContent=fmt(total*12);
   document.querySelector("#ctc-status").textContent="Based on "+monthLabel(latestMonth)+" calculated salary inputs · "+mode+" mode";
-  document.querySelector("#ctc-rows").innerHTML=rows.map(row=>'<tr><th scope="row">'+escapeHTML(row[0])+'</th><td>'+escapeHTML(row[1])+'</td><td>'+fmt(row[2])+'</td><td>'+fmt(row[2]*12)+'</td></tr>').join("")+'<tr class="ctc-total-row"><th colspan="2">Total quantified CTC</th><td>'+fmt(total)+'</td><td>'+fmt(total*12)+'</td></tr><tr><th scope="row">Medical Reimbursement</th><td>Unlimited per year</td><td colspan="2">Not quantified</td></tr>';
+  document.querySelector("#ctc-rows").innerHTML=rows.map(row=>'<tr><th scope="row">'+escapeHTML(row[0])+'</th><td>'+escapeHTML(row[1])+'</td><td>'+fmtCell(row[2])+'</td><td>'+fmtCell(row[2]*12)+'</td></tr>').join("")+'<tr class="ctc-total-row"><th colspan="2">Total quantified CTC</th><td>'+fmt(total)+'</td><td>'+fmt(total*12)+'</td></tr><tr><th scope="row">Medical Reimbursement</th><td>Unlimited per year</td><td colspan="2">Not quantified</td></tr>';
 }
 
 function renderCTC(earnings, accommodationRows) {
@@ -923,10 +923,17 @@ async function init() {
     window.__salaryR2Data={earnings,deductions:deductionsData,payroll,inputRows,config};
     const inputFYs=new Set(inputRows.map(r=>r.financial_year));
     const renderSelectedSalary=fy=>inputFYs.has(fy)?renderInputSalary(inputRows,config,fy):renderSalary(earnings,deductionsData,payroll,fy);
-    const latestInputMonth=inputRows.map(r=>r.month).filter(Boolean).sort().at(-1);
-    if(inputFYs.size){
-      const latestInputFY=[...inputFYs].sort().at(-1);
-      renderCTCFromInputs(inputRows,config,latestInputFY,latestInputMonth);
+    // CTC must use the latest completed/current month with an actual Basic Scale input,
+    // never a future-dated placeholder row (for example, March 2027 in January).
+    const validCTCMonths=[...new Map(inputRows
+      .filter(r=>String(r.record_type||"").trim().toUpperCase()==="INPUT"&&monthWithinFYToDate(r.month,r.financial_year)&&normalizeComponent(r.component)==="basicscale"&&Number(r.amount)>0)
+      .map(r=>[r.month,{month:r.month,fy:r.financial_year}])).values()].sort((a,b)=>a.month.localeCompare(b.month));
+    const latestCTCRecord=validCTCMonths.at(-1);
+    if(latestCTCRecord){
+      renderCTCFromInputs(inputRows,config,latestCTCRecord.fy,latestCTCRecord.month);
+    } else if(inputFYs.size){
+      document.querySelector("#ctc-status").textContent="No current or completed month with a valid Basic Scale input was found.";
+      document.querySelector("#ctc-rows").innerHTML='<tr><td colspan="4" class="empty">CTC cannot be calculated until a valid Basic Scale input is available.</td></tr>';
     } else renderCTC(earnings,modeRows);
     renderSelectedSalary(fySelect.value);
     fySelect.addEventListener("change",()=>renderSelectedSalary(fySelect.value));
