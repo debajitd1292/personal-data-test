@@ -702,6 +702,140 @@ function renderCTC(earnings, accommodationRows) {
   document.querySelector('#ctc-rows').innerHTML=rows.map(row=>'<tr><th scope="row">'+escapeHTML(row[0])+'</th><td>'+escapeHTML(row[1])+'</td><td>'+fmt(row[2])+'</td><td>'+fmt(row[2]*12)+'</td></tr>').join('')+'<tr class="ctc-total-row"><th colspan="2">Total quantified CTC</th><td>'+fmt(total)+'</td><td>'+fmt(total*12)+'</td></tr><tr><th scope="row">Medical Reimbursement</th><td>Unlimited per year</td><td colspan="2">Not quantified</td></tr>';
 }
 
+
+let ecoRecords = [];
+function ecoDateToISO(value){
+  const m=String(value||"").match(/^(\\d{2})-(\\d{2})-(\\d{4})$/);
+  return m?m[3]+"-"+m[2]+"-"+m[1]:"";
+}
+function ecoISOToDate(value){
+  const m=String(value||"").match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  return m?m[3]+"-"+m[2]+"-"+m[1]:"";
+}
+function ecoStatus(record){
+  if(String(record.avail_date||"").toUpperCase()==="NA") return "Encashed";
+  if(record.avail_date) return "Availed";
+  return "Pending";
+}
+function ecoMoney(value){
+  if(value===""||value==null||!Number.isFinite(Number(value))) return "—";
+  return "₹"+Number(value).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+function renderEco(){
+  const statusCounts={Pending:0,Availed:0,Encashed:0};
+  ecoRecords.forEach(r=>statusCounts[ecoStatus(r)]++);
+  document.querySelector("#eco-total").textContent=ecoRecords.length;
+  document.querySelector("#eco-availed").textContent=statusCounts.Availed;
+  document.querySelector("#eco-encashed").textContent=statusCounts.Encashed;
+  document.querySelector("#eco-pending").textContent=statusCounts.Pending;
+  const yearSelect=document.querySelector("#eco-year-filter"), oldYear=yearSelect.value;
+  const years=[...new Set(ecoRecords.map(r=>r.year).filter(Boolean))].sort((a,b)=>Number(b)-Number(a));
+  yearSelect.innerHTML='<option value="ALL">All years</option>'+years.map(y=>'<option value="'+escapeHTML(y)+'">'+escapeHTML(y)+'</option>').join("");
+  if(years.includes(oldYear)) yearSelect.value=oldYear;
+  const q=document.querySelector("#eco-search").value.trim().toLowerCase();
+  const year=yearSelect.value, status=document.querySelector("#eco-status-filter").value;
+  const filtered=ecoRecords.filter(r=>(year==="ALL"||r.year===year)&&(status==="ALL"||ecoStatus(r)===status)&&(!q||[r.sl_no,r.gen_date,r.avail_date,r.occasion,r.year,r.applied,r.approved,r.amount,r.encashed_in,ecoStatus(r)].join(" ").toLowerCase().includes(q)));
+  filtered.sort((a,b)=>Number(b.sl_no||0)-Number(a.sl_no||0));
+  document.querySelector("#eco-rows").innerHTML=filtered.length?filtered.map(r=>'<tr><td>'+escapeHTML(r.sl_no||"—")+'</td><td>'+escapeHTML(r.gen_date||"—")+'</td><td>'+escapeHTML(r.occasion||"—")+'</td><td><span class="eco-status-pill eco-'+ecoStatus(r).toLowerCase()+'">'+ecoStatus(r)+'</span></td><td>'+escapeHTML(r.applied||"—")+'</td><td>'+escapeHTML(r.approved||"—")+'</td><td>'+ecoMoney(r.amount)+'</td><td>'+escapeHTML(r.encashed_in||"—")+'</td><td class="eco-actions"><button type="button" class="eco-edit" data-eco-edit="'+escapeHTML(r.id)+'">Edit</button><button type="button" class="eco-delete" data-eco-delete="'+escapeHTML(r.id)+'">Delete</button></td></tr>').join(""):'<tr><td colspan="9" class="empty">No matching ECO records.</td></tr>';
+}
+function resetEcoForm(){
+  document.querySelector("#eco-form").reset();
+  document.querySelector("#eco-id").value="";
+  document.querySelector("#eco-form-title").textContent="Add CO / ECO record";
+  document.querySelector("#eco-save").textContent="Save record";
+  document.querySelector("#eco-form-message").textContent="";
+  document.querySelector("#eco-avail-date").disabled=false;
+}
+function editEco(id){
+  const r=ecoRecords.find(x=>x.id===id); if(!r)return;
+  document.querySelector("#eco-id").value=r.id;
+  document.querySelector("#eco-gen-date").value=ecoDateToISO(r.gen_date);
+  document.querySelector("#eco-occasion").value=r.occasion||"";
+  document.querySelector("#eco-availability").value=ecoStatus(r)==="Pending"?"":ecoStatus(r);
+  document.querySelector("#eco-avail-date").value=ecoDateToISO(r.avail_date);
+  document.querySelector("#eco-applied").value=r.applied||"";
+  document.querySelector("#eco-approved").value=r.approved||"";
+  document.querySelector("#eco-amount").value=r.amount||"";
+  document.querySelector("#eco-total-value").value=r.total_value||"";
+  document.querySelector("#eco-credited").value=r.credited||"";
+  document.querySelector("#eco-encashed-in").value=r.encashed_in||"";
+  document.querySelector("#eco-form-title").textContent="Edit CO / ECO record · "+r.sl_no;
+  document.querySelector("#eco-save").textContent="Update record";
+  document.querySelector("#eco-form-message").textContent="Editing record "+r.id;
+  document.querySelector("#panel-eco .eco-editor").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function ecoRequest(path,payload){
+  const response=await fetch(API_BASE+path,{method:"POST",credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const result=await response.json().catch(()=>({success:false,error:"Unexpected server response"}));
+  if(!response.ok||!result.success) throw new Error(result.error||("HTTP "+response.status));
+  return result;
+}
+async function initEcoModule(){
+  const status=document.querySelector("#eco-status");
+  try{
+    ecoRecords=await loadR2CSV("eco_records");
+    renderEco();
+    status.textContent=ecoRecords.length+" records · R2 connected";
+  }catch(error){
+    status.textContent="Could not load ECO: "+error.message;
+    document.querySelector("#eco-rows").innerHTML='<tr><td colspan="9" class="empty">ECO records unavailable. Check Cloudflare Access and Worker configuration.</td></tr>';
+    return;
+  }
+  document.querySelector("#eco-search").addEventListener("input",renderEco);
+  document.querySelector("#eco-year-filter").addEventListener("change",renderEco);
+  document.querySelector("#eco-status-filter").addEventListener("change",renderEco);
+  document.querySelector("#eco-reset").addEventListener("click",resetEcoForm);
+  document.querySelector("#eco-availability").addEventListener("change",e=>{
+    const date=document.querySelector("#eco-avail-date");
+    if(e.target.value==="Encashed"){date.value="";date.disabled=true;}
+    else date.disabled=false;
+    if(e.target.value==="Pending")date.value="";
+  });
+  document.querySelector("#eco-rows").addEventListener("click",async e=>{
+    const edit=e.target.closest("[data-eco-edit]"), del=e.target.closest("[data-eco-delete]");
+    if(edit){editEco(edit.dataset.ecoEdit);return;}
+    if(del){
+      const record=ecoRecords.find(r=>r.id===del.dataset.ecoDelete); if(!record)return;
+      if(!confirm("Permanently delete ECO record "+record.sl_no+" · "+record.occasion+"?"))return;
+      del.disabled=true;
+      try{
+        await ecoRequest("/api/eco/delete",{id:record.id});
+        ecoRecords=ecoRecords.filter(r=>r.id!==record.id);renderEco();
+        status.textContent="Record deleted · R2 updated";
+        if(document.querySelector("#eco-id").value===record.id)resetEcoForm();
+      }catch(error){alert("Delete failed: "+error.message);del.disabled=false;}
+    }
+  });
+  document.querySelector("#eco-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const id=document.querySelector("#eco-id").value;
+    const availability=document.querySelector("#eco-availability").value;
+    const date=document.querySelector("#eco-avail-date").value;
+    if(availability==="Availed"&&!date){document.querySelector("#eco-form-message").textContent="Enter the availability date for an Availed record.";return;}
+    const record={
+      id,
+      gen_date:ecoISOToDate(document.querySelector("#eco-gen-date").value),
+      occasion:document.querySelector("#eco-occasion").value.trim(),
+      avail_date:availability==="Encashed"?"NA":availability==="Availed"?ecoISOToDate(date):"",
+      applied:document.querySelector("#eco-applied").value,
+      approved:document.querySelector("#eco-approved").value,
+      amount:document.querySelector("#eco-amount").value,
+      total_value:document.querySelector("#eco-total-value").value,
+      credited:document.querySelector("#eco-credited").value.trim(),
+      encashed_in:document.querySelector("#eco-encashed-in").value.trim()
+    };
+    const button=document.querySelector("#eco-save"), message=document.querySelector("#eco-form-message");
+    button.disabled=true;message.textContent="Saving to private R2…";
+    try{
+      const result=await ecoRequest("/api/eco/save",{record});
+      if(id){const i=ecoRecords.findIndex(r=>r.id===id);if(i>=0)ecoRecords[i]=result.record;}
+      else ecoRecords.push(result.record);
+      renderEco();resetEcoForm();status.textContent=ecoRecords.length+" records · R2 connected";
+    }catch(error){message.textContent="Save failed: "+error.message;}
+    finally{button.disabled=false;}
+  });
+}
+
 async function init() {
   const fySelect=document.querySelector("#fy-select");
   FY_LIST.forEach(fy=>{const option=document.createElement("option");option.value=fy;option.textContent=`FY ${fy}`;fySelect.append(option);});
@@ -810,5 +944,6 @@ async function init() {
       document.querySelector(`#${id}`).innerHTML = '<tr><td colspan="2" class="empty">Tax source records unavailable.</td></tr>';
     }
   }
+  await initEcoModule();
 }
 document.addEventListener("DOMContentLoaded",init);
