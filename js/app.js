@@ -600,15 +600,15 @@ async function init() {
       document.querySelector("#page-subtitle").textContent=activeButton.dataset.pageSubtitle;
     }
   }));
-  const [da,allowances,deductions,fixedDeductions] = await Promise.all([
-    loadLocalCSV("data/configuration/da_rate.csv"),
-    loadLocalCSV("data/configuration/allowance_rates.csv"),
-    loadLocalCSV("data/configuration/deduction_rates.csv"),
-    loadLocalCSV("data/configuration/fixed_deduction_rates.csv")
+  const [da,allowances,deductions,fixedDeductions,modeRows] = await Promise.all([
+    loadR2CSV("da_rate"),
+    loadR2CSV("allowance_rates"),
+    loadR2CSV("deduction_rates"),
+    loadR2CSV("fixed_deduction_rates"),
+    loadR2CSV("accommodation")
   ]);
   renderRateSummary(da,allowances,deductions,fixedDeductions);
   const sampleDate = new Date(2026,0,1);
-  const modeRows = await loadLocalCSV("data/configuration/accommodation.csv");
   const mode = modeRows.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=sampleDate;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From)).at(-1);
   if(mode) document.querySelector("#accommodation-mode").textContent=mode.Mode;
 
@@ -637,8 +637,7 @@ async function init() {
     const payroll = [...summaryMap.values()];
     if(!salaryRecords.length) throw new Error("The consolidated salary CSV is empty or has no readable records.");
     window.__salaryR2Data={earnings,deductions:deductionsData,payroll};
-    const accommodationRows=await loadLocalCSV("data/configuration/accommodation.csv");
-    renderCTC(earnings,accommodationRows);
+    renderCTC(earnings,modeRows);
     renderSalary(earnings,deductionsData,payroll,fySelect.value);
     fySelect.addEventListener("change",()=>renderSalary(earnings,deductionsData,payroll,fySelect.value));
   } catch(error) {
