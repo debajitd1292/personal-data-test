@@ -104,6 +104,82 @@ function indexComponents(rows, month) {
   for (const row of rows.filter(r=>r.month===month)) result[row.component]=row.amount;
   return result;
 }
+
+function normalizeComponent(value){return String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");}
+function fixedAmountAt(rows, component, date){
+  const matches=rows.filter(r=>normalizeComponent(r.Component)===normalizeComponent(component))
+    .map(r=>({...r,_date:parseDate(r.Effective_From)}))
+    .filter(r=>r._date&&r._date<=date).sort((a,b)=>a._date-b._date);
+  return matches.length?Number(matches[matches.length-1].Amount)||0:0;
+}
+function inputValue(source,names){
+  for(const name of names){const key=Object.keys(source).find(k=>normalizeComponent(k)===normalizeComponent(name));if(key!==undefined&&source[key]!==""&&source[key]!=null)return Number(source[key])||0;}
+  return 0;
+}
+function calculateInputMonth(inputRows, config, fy, month){
+  const source=Object.fromEntries(inputRows.filter(r=>r.financial_year===fy&&r.month===month).map(r=>[r.component,r.amount]));
+  const date=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1);
+  const basicScale=inputValue(source,["Basic Scale"]);
+  const hplCurrent=inputValue(source,["HPL Deduction Current"]);
+  const basic=Math.max(0,basicScale-hplCurrent);
+  const daRate=latestDA(config.da,date);
+  const rate=name=>latestEffectiveRate(config.allowances,name,date);
+  const deductionRate=name=>latestEffectiveRate(config.deductions,name,date);
+  const da=daRate?basic*daRate.rate/100:0;
+  const caRate=rate("CA"),neRate=rate("NE"),hraRate=rate("HRA");
+  const epfRate=deductionRate("EPF"),vpfRate=deductionRate("VPF"),hrrRate=deductionRate("HRR");
+  const modeRows=config.accommodation.filter(r=>{const d=parseDate(r.Effective_From);return d&&d<=date;}).sort((a,b)=>parseDate(a.Effective_From)-parseDate(b.Effective_From));
+  const mode=String(modeRows.at(-1)?.Mode||"LEASE").toUpperCase();
+  const useHra=mode==="HRA";
+  const fixed=name=>fixedAmountAt(config.fixed,name,date);
+  const earnings=[
+    ["Basic Pay",basic],["DA",da],["CA Allowance",caRate?basic*caRate.rate/100:0],
+    ["NE Allowance",neRate?basic*neRate.rate/100:0],
+    ["Shift Allowance",inputValue(source,["Shift Allowance"])],
+    ["HRA",useHra&&hraRate?basic*hraRate.rate/100:0],
+    ["Out of Pocket",inputValue(source,["Out of Pocket"])],
+    ["C.OFF Encashment",inputValue(source,["C Off Encashment"])],
+    ["PRP",inputValue(source,["PRP"])],
+    ["Other Allowances",inputValue(source,["Other Allowances","Other Allowance"])]
+  ];
+  const deductions=[
+    ["EPF",epfRate?(basic+da)*epfRate.rate/100:0],
+    ["VPF",vpfRate?(basic+da)*vpfRate.rate/100:0],
+    ["TDS",inputValue(source,["TDS"])],
+    ["Professional Tax",fixed("Professional Tax")],
+    ["HRR",useHra&&hrrRate?basic*hrrRate.rate/100:0],
+    ["Meal Coupon",fixed("Meal Coupon")],
+    ["BOA",fixed("BOA")],
+    ["SWC",fixed("SWC")],
+    ["Other Deductions",inputValue(source,["Other Deductions","Other Deduction"])]
+  ];
+  const gross=earnings.reduce((n,x)=>n+x[1],0), totalDeduction=deductions.reduce((n,x)=>n+x[1],0);
+  return {month,basicScale,basic,hplCurrent,hplArrears:inputValue(source,["HPL Deduction Arrears","HPL Deduction Arrear"]),earnings,deductions,gross,totalDeduction,net:gross-totalDeduction,da,mode};
+}
+function renderInputSalary(inputRows, config, fy){
+  const months=[...new Set(inputRows.filter(r=>r.financial_year===fy&&String(r.record_type||"").toUpperCase()==="INPUT").map(r=>r.month))].sort();
+  const target=document.querySelector("#salary-rows");
+  if(!months.length){document.querySelector("#annual-gross").textContent="—";document.querySelector("#annual-deductions").textContent="—";document.querySelector("#annual-net").textContent="—";target.innerHTML='<tr><td colspan="13" class="empty">No INPUT records found for FY '+escapeHTML(fy)+'.</td></tr>';document.querySelector("#salary-data-status").textContent='No input records are available for FY '+fy+'.';return;}
+  const calculated=months.map(m=>calculateInputMonth(inputRows,config,fy,m));
+  const defs=[["Earnings","earnings"],["Deductions","deductions"]];
+  const rowsFor=key=>{const names=[...new Set(calculated.flatMap(x=>x[key].map(y=>y[0])))];return names.map(name=>({name,values:calculated.map(x=>x[key].find(y=>y[0]===name)?.[1]??0)}));};
+  const earnings=rowsFor("earnings"),deductions=rowsFor("deductions");
+  const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row">'+escapeHTML(r.name)+'</th>'+r.values.map(v=>'<td>'+money(v)+'</td>').join("")+'</tr>';
+  const group=label=>'<tr class="salary-group-row"><th scope="row">'+label+'</th><td colspan="12"><span>Calculated monthly '+label.toLowerCase()+'</span></td></tr>';
+  const totals=[["Gross Pay","gross"],["Total Deduction","totalDeduction"],["Net Pay","net"]];
+  target.innerHTML='<tr class="salary-pay-scale-row"><th scope="row">Basic Scale</th>'+calculated.map(x=>'<td>'+money(x.basicScale)+'</td>').join("")+'</tr>'+
+    group("Earnings")+earnings.map(r=>rowHTML(r,"salary-earning-row")).join("")+
+    group("Deductions")+deductions.map(r=>rowHTML(r,"salary-deduction-row")).join("")+
+    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Current <small>(already adjusted in Basic Pay)</small></th>'+calculated.map(x=>'<td>'+money(x.hplCurrent)+'</td>').join("")+'</tr>'+
+    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Arrears <small>(informational)</small></th>'+calculated.map(x=>'<td>'+money(x.hplArrears)+'</td>').join("")+'</tr>'+
+    totals.map(([label,key])=>'<tr class="salary-total-row"><th scope="row">'+label+'</th>'+calculated.map(x=>'<td>'+money(x[key])+'</td>').join("")+'</tr>').join("");
+  document.querySelector("#annual-gross").textContent=money(calculated.reduce((n,x)=>n+x.gross,0));
+  document.querySelector("#annual-deductions").textContent=money(calculated.reduce((n,x)=>n+x.totalDeduction,0));
+  document.querySelector("#annual-net").textContent=money(calculated.reduce((n,x)=>n+x.net,0));
+  document.querySelector("#salary-data-status").textContent='Calculated '+months.length+' monthly records from INPUT rows and effective-dated private R2 rates for FY '+fy+'. HPL Current is deducted through Basic Pay and excluded from deductions; HPL Arrears is informational only.';
+  return calculated;
+}
+
 function renderSalary(earnings, deductions, summary, fy) {
   const salaryRows=document.querySelector("#salary-rows");
   const summaries=summary.filter(r=>r.financial_year===fy);
@@ -553,6 +629,31 @@ async function loadAttendanceData(){
   }
 }
 
+
+function renderCTCFromInputs(inputRows,config,fy,latestMonth){
+  const model=calculateInputMonth(inputRows,config,fy,latestMonth);
+  const basic=model.basic,da=model.da,base=basic+da,mode=model.mode;
+  const rows=[
+    ["Basic","Basic Scale less HPL Current",basic],["DA","Effective DA rate",da],["NE Allowance","10% of Basic",basic*.10],
+    ["HRA",mode==="HRA"?"9% of Basic":"Not applicable in Lease mode",mode==="HRA"?basic*.09:0],
+    ["HRR",mode==="HRA"?"2.5% of Basic":"Not applicable in Lease mode",mode==="HRA"?basic*.025:0],
+    ["Lease","0 in source CTC workbook",0],["Cafeteria Allowance","35% of Basic",basic*.35],["CMER","90 litres × ₹100 per litre",9000],
+    ["Shift Allowance","Latest monthly input",inputValue(Object.fromEntries(inputRows.filter(r=>r.financial_year===fy&&r.month===latestMonth).map(r=>[r.component,r.amount])),["Shift Allowance"])],
+    ["C Off Encashment","Latest monthly input",inputValue(Object.fromEntries(inputRows.filter(r=>r.financial_year===fy&&r.month===latestMonth).map(r=>[r.component,r.amount])),["C Off Encashment"])],
+    ["PF Contribution by Employer","12% of Basic + DA",base*.12],["Performance Related Pay","₹2,00,000 per year",200000/12],
+    ["Telephone Bill Reimbursement","₹12,000 per year",12000/12],["Spectacle Reimbursement","₹32,000 per 4 years",32000/48],
+    ["Briefcase Reimbursement","₹2,500 per 4 years",2500/48],["Mobile Handset Reimbursement","₹18,000 per 2 years",18000/24],
+    ["Light Refreshment Reimbursement","₹5,000 per year",5000/12],["Out of Pocket Expenditure","Latest monthly input",inputValue(Object.fromEntries(inputRows.filter(r=>r.financial_year===fy&&r.month===latestMonth).map(r=>[r.component,r.amount])),["Out of Pocket"])],
+    ["EL Encashment","30 days × (Basic + DA) ÷ 360",base*30/360],["Defined Contribution Pension Scheme","4% of Basic + DA",base*.04],
+    ["Post Retirement Medical Scheme","2% of Basic + DA",base*.02]
+  ];
+  const total=rows.reduce((sum,row)=>sum+row[2],0),fmt=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+  document.querySelector("#ctc-basic").textContent=fmt(basic);document.querySelector("#ctc-basic-month").textContent=monthLabel(latestMonth);
+  document.querySelector("#ctc-monthly-total").textContent=fmt(total);document.querySelector("#ctc-annual-total").textContent=fmt(total*12);
+  document.querySelector("#ctc-status").textContent="Based on "+monthLabel(latestMonth)+" calculated salary inputs · "+mode+" mode";
+  document.querySelector("#ctc-rows").innerHTML=rows.map(row=>'<tr><th scope="row">'+escapeHTML(row[0])+'</th><td>'+escapeHTML(row[1])+'</td><td>'+fmt(row[2])+'</td><td>'+fmt(row[2]*12)+'</td></tr>').join("")+'<tr class="ctc-total-row"><th colspan="2">Total quantified CTC</th><td>'+fmt(total)+'</td><td>'+fmt(total*12)+'</td></tr><tr><th scope="row">Medical Reimbursement</th><td>Unlimited per year</td><td colspan="2">Not quantified</td></tr>';
+}
+
 function renderCTC(earnings, accommodationRows) {
   const basicRows=earnings.filter(r=>['basic','basic scale'].includes(String(r.component||'').trim().toLowerCase()) && Number.isFinite(Number(r.amount)) && Number(r.amount)>0 && /^\d{4}-\d{2}$/.test(String(r.month||''))).sort((a,b)=>a.month.localeCompare(b.month)||(['basic','basic scale'].indexOf(String(a.component||'').trim().toLowerCase())-['basic','basic scale'].indexOf(String(b.component||'').trim().toLowerCase())));
   if(!basicRows.length){document.querySelector('#ctc-status').textContent='No Basic value found in payslip records.';document.querySelector('#ctc-rows').innerHTML='<tr><td colspan="4" class="empty">A Basic component is not available in the loaded payslip data.</td></tr>';return;}
@@ -624,6 +725,7 @@ async function init() {
       loadR2CSV("salary_records_2026_27")
     ]);
     const salaryRecords = salaryFiles.flat();
+    const inputRows=salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="INPUT");
     const earnings = salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="EARNING")
       .map(r=>({financial_year:r.financial_year,month:r.month,component:r.component,amount:r.amount}));
     const deductionsData = salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="DEDUCTION")
@@ -636,10 +738,17 @@ async function init() {
     }
     const payroll = [...summaryMap.values()];
     if(!salaryRecords.length) throw new Error("The consolidated salary CSV is empty or has no readable records.");
-    window.__salaryR2Data={earnings,deductions:deductionsData,payroll};
-    renderCTC(earnings,modeRows);
-    renderSalary(earnings,deductionsData,payroll,fySelect.value);
-    fySelect.addEventListener("change",()=>renderSalary(earnings,deductionsData,payroll,fySelect.value));
+    const config={da,allowances,deductions,fixed:fixedDeductions,accommodation:modeRows};
+    window.__salaryR2Data={earnings,deductions:deductionsData,payroll,inputRows,config};
+    const inputFYs=new Set(inputRows.map(r=>r.financial_year));
+    const renderSelectedSalary=fy=>inputFYs.has(fy)?renderInputSalary(inputRows,config,fy):renderSalary(earnings,deductionsData,payroll,fy);
+    const latestInputMonth=inputRows.map(r=>r.month).filter(Boolean).sort().at(-1);
+    if(inputFYs.size){
+      const latestInputFY=[...inputFYs].sort().at(-1);
+      renderCTCFromInputs(inputRows,config,latestInputFY,latestInputMonth);
+    } else renderCTC(earnings,modeRows);
+    renderSelectedSalary(fySelect.value);
+    fySelect.addEventListener("change",()=>renderSelectedSalary(fySelect.value));
   } catch(error) {
     console.error("Private R2 salary loading failed:",error);
     status.textContent=`Could not load private salary records: ${error.message}. Complete Cloudflare Access login and refresh.`;
