@@ -147,7 +147,7 @@ function calculateInputMonth(inputRows, config, fy, month){
     ["VPF",vpfRate?(basic+da)*vpfRate.rate/100:0],
     ["TDS",inputValue(source,["TDS"])],
     ["Professional Tax",fixed("Professional Tax")],
-    ["HRR",!useHra&&hrrRate?basic*hrrRate.rate/100:0],
+    ["HRR",mode==="LEASE"&&hrrRate?basic*hrrRate.rate/100:0],
     ["Meal Coupon",fixed("Meal Coupon")],
     ["BOA",fixed("BOA")],
     ["SWC",fixed("SWC")],
