@@ -163,6 +163,7 @@ function calculateInputMonth(inputRows, config, fy, month){
     ["PRP",inputValue(source,["PRP"])],
     ["Other Allowances",inputValue(source,["Other Allowances","Other Allowance"])]
   ];
+  const hplArrears=inputValue(source,["HPL Deduction Arrears","HPL Deduction Arrear"]);
   const deductions=[
     ["EPF",epfRate?basicPlusDA*epfRate.rate/100:0],
     ["VPF",vpfRate?basicPlusDA*vpfRate.rate/100:0],
@@ -172,10 +173,13 @@ function calculateInputMonth(inputRows, config, fy, month){
     ["Meal Coupon",fixed("Meal Coupon")],
     ["BOA",fixed("BOA")],
     ["SWC",fixed("SWC")],
+    ["EPF Arr Deductions",inputValue(source,["EPF Arr Deductions","EPF Arr Deduction","EPF Arrear Deductions","EPF Arrear Deduction"])],
     ["Other Deductions",inputValue(source,["Other Deductions","Other Deduction"])]
   ];
-  const gross=earnings.reduce((n,x)=>n+x[1],0), totalDeduction=deductions.reduce((n,x)=>n+x[1],0);
-  return {month,basicScale,basic,hplCurrent,hplArrears:inputValue(source,["HPL Deduction Arrears","HPL Deduction Arrear"]),earnings,deductions,gross,totalDeduction,net:gross-totalDeduction,da,mode};
+  // HPL arrears reduce Gross Pay; EPF arrear recovery is a separate deduction.
+  const gross=earnings.reduce((n,x)=>n+x[1],0)-hplArrears;
+  const totalDeduction=deductions.reduce((n,x)=>n+x[1],0);
+  return {month,basicScale,basic,hplCurrent,hplArrears,earnings,deductions,gross,totalDeduction,net:gross-totalDeduction,da,mode};
 }
 function renderInputSalary(inputRows, config, fy){
   const months=[...new Set(inputRows.filter(r=>r.financial_year===fy&&String(r.record_type||"").toUpperCase()==="INPUT"&&monthWithinFYToDate(r.month,fy)).map(r=>r.month))].sort();
