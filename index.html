@@ -156,34 +156,17 @@
       </section>
 
       <section class="panel" id="panel-eco">
-        <div class="section-heading"><div><h2>CO / ECO register</h2><p>Manage generated compensatory offs, applications, approvals, availing and encashment.</p></div><span class="muted-tag" id="eco-status">Connecting to private R2…</span></div>
+        <div class="section-heading"><div><h2>CO / ECO register</h2><p>Read-only register loaded from the private R2 CSV. Maintain records directly in Cloudflare R2.</p></div><span class="muted-tag" id="eco-status">Connecting to private R2…</span></div>
         <div class="metric-grid eco-metrics">
           <article class="metric"><span>Total records</span><strong id="eco-total">—</strong></article>
           <article class="metric"><span>Availed</span><strong id="eco-availed">—</strong></article>
           <article class="metric"><span>Encashed</span><strong id="eco-encashed">—</strong></article>
           <article class="metric"><span>Pending</span><strong id="eco-pending">—</strong></article>
         </div>
-        <div class="eco-editor info-card">
-          <div class="section-heading"><div><h2 id="eco-form-title">Add CO / ECO record</h2><p>Dates are entered in the calendar and stored as DD-MM-YYYY.</p></div><button type="button" class="secondary-button" id="eco-reset">New record</button></div>
-          <form id="eco-form" class="eco-form">
-            <input type="hidden" id="eco-id">
-            <label>Generation date<input id="eco-gen-date" type="date" required></label>
-            <label>Occasion<input id="eco-occasion" type="text" maxlength="120" required placeholder="e.g. 2nd Saturday"></label>
-            <label>Availability status<select id="eco-availability"><option value="">Pending / Not availed</option><option value="Availed">Availed</option><option value="Encashed">Encashed</option></select></label>
-            <label>Availability date<input id="eco-avail-date" type="date"></label>
-            <label>Applied<select id="eco-applied"><option value="">Not recorded</option><option>Yes</option><option>No</option></select></label>
-            <label>Approved<select id="eco-approved"><option value="">Not recorded</option><option>Yes</option><option>No</option></select></label>
-            <label>Encashment amount<input id="eco-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
-            <label>Total value<input id="eco-total-value" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
-            <label>Credited<input id="eco-credited" type="text" placeholder="Optional"></label>
-            <label>Encashed in<input id="eco-encashed-in" type="text" placeholder="e.g. May'26"></label>
-            <div class="eco-form-actions"><button type="submit" id="eco-save">Save record</button><span class="footnote" id="eco-form-message" aria-live="polite"></span></div>
-          </form>
-        </div>
-        <div class="section-heading subheading"><div><h2>Record history</h2></div></div>
+        <div class="section-heading subheading"><div><h2>Record history</h2><p>Status is derived from Availability Date: blank = Pending, date = Availed, NA = Encashed.</p></div></div>
         <div class="eco-filter-row"><label>Search records<input id="eco-search" type="search" placeholder="Search occasion, date or status"></label><label>Generation year<select id="eco-year-filter"><option value="ALL">All years</option></select></label><label>Status<select id="eco-status-filter"><option value="ALL">All statuses</option><option value="Pending">Pending</option><option value="Availed">Availed</option><option value="Encashed">Encashed</option></select></label></div>
-        <div class="table-wrap eco-table-wrap"><table class="eco-table"><thead><tr><th>Sl.</th><th>Generation date</th><th>Occasion</th><th>Status</th><th>Applied</th><th>Approved</th><th>Amount</th><th>Encashed in</th><th>Actions</th></tr></thead><tbody id="eco-rows"><tr><td colspan="9" class="empty">Loading ECO records…</td></tr></tbody></table></div>
-        <p class="footnote">Records are stored in private Cloudflare R2. Deletion is permanent and requires confirmation.</p>
+        <div class="table-wrap eco-table-wrap"><table class="eco-table"><thead><tr><th>Sl.</th><th>Generation date</th><th>Occasion</th><th>Status</th><th>Applied</th><th>Approved</th><th>Amount</th><th>Total value</th><th>Credited</th><th>Encashed in</th></tr></thead><tbody id="eco-rows"><tr><td colspan="10" class="empty">Loading ECO records…</td></tr></tbody></table></div>
+        <p class="footnote">CSV source: <strong>BCPL/ECO/co_eco_register.csv</strong> in the private <strong>personal-records-storage</strong> R2 bucket. Changes made to the CSV will appear after refreshing the page.</p>
       </section>
 
       <section class="panel" id="panel-configuration">
@@ -196,6 +179,6 @@
       
     </main>
   </div>
-  <script src="js/app.js?v=20270101-12"></script>
+  <script src="js/app.js?v=20270101-13"></script>
 </body>
 </html>
