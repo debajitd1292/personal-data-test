@@ -315,3 +315,23 @@ body.page-attendance #page-subtitle{display:none}
 /* Use the same webfont on desktop and mobile, including the salary matrix. */
 body,button,input,select,textarea{font-family:"Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 .salary-matrix th,.salary-matrix td{font-family:inherit}
+
+
+/* Premium Monthly Pay header and full-width Earnings/Deductions bands */
+.salary-matrix thead th{
+  background:linear-gradient(135deg,#173b59 0%,#285f7e 100%)!important;
+  color:#fff!important;
+  border-bottom:1px solid #3f718d!important;
+  font-weight:800!important;
+  letter-spacing:.02em;
+  box-shadow:inset 0 -2px 0 rgba(255,255,255,.12);
+}
+.salary-matrix thead th:first-child{
+  background:linear-gradient(135deg,#102c45 0%,#1e4d6c 100%)!important;
+  color:#fff!important;
+  box-shadow:2px 0 8px rgba(12,35,54,.18),inset 0 -2px 0 rgba(255,255,255,.12);
+}
+.salary-matrix .salary-group-row.salary-earnings-group th,
+.salary-matrix .salary-group-row.salary-earnings-group td{background:#dff2e6!important}
+.salary-matrix .salary-group-row.salary-deductions-group th,
+.salary-matrix .salary-group-row.salary-deductions-group td{background:#ffe7d9!important}
