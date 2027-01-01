@@ -492,7 +492,8 @@ async function loadClaimsData(){
   const status=document.querySelector("#claims-status");
   try{
     const [medical,other,eligibility,ppe,coupons,gifts]=await Promise.all([loadR2CSV("medical_claims"),loadR2CSV("other_claims"),loadR2CSV("claim_eligibility"),loadR2CSV("ppe_records"),loadR2CSV("gift_coupons"),loadR2CSV("non_cash_gifts")]);
-    window.__claimsR2Data={medical,other,eligibility,ppe,coupons,gifts};\n    if(window.__benefitsR2Data) renderBenefits(window.__benefitsR2Data,document.querySelector("#fy-select").value);
+    window.__claimsR2Data={medical,other,eligibility,ppe,coupons,gifts};
+    if(window.__benefitsR2Data) renderBenefits(window.__benefitsR2Data,document.querySelector("#fy-select").value);
     if(window.__benefitsR2Data) renderBenefits(window.__benefitsR2Data,document.querySelector("#fy-select").value);
     const select=document.querySelector("#claims-fy-select");
     const years=[...new Set([...medical,...other].map(claimRecordFY).filter(y=>y!=="Pending").concat([...coupons,...gifts].map(r=>r.financial_year).filter(Boolean)))].sort().reverse();
