@@ -147,7 +147,7 @@ function calculateInputMonth(inputRows, config, fy, month){
     ["VPF",vpfRate?(basic+da)*vpfRate.rate/100:0],
     ["TDS",inputValue(source,["TDS"])],
     ["Professional Tax",fixed("Professional Tax")],
-    ["HRR",useHra&&hrrRate?basic*hrrRate.rate/100:0],
+    ["HRR",!useHra&&hrrRate?basic*hrrRate.rate/100:0],
     ["Meal Coupon",fixed("Meal Coupon")],
     ["BOA",fixed("BOA")],
     ["SWC",fixed("SWC")],
@@ -157,7 +157,7 @@ function calculateInputMonth(inputRows, config, fy, month){
   return {month,basicScale,basic,hplCurrent,hplArrears:inputValue(source,["HPL Deduction Arrears","HPL Deduction Arrear"]),earnings,deductions,gross,totalDeduction,net:gross-totalDeduction,da,mode};
 }
 function renderInputSalary(inputRows, config, fy){
-  const months=[...new Set(inputRows.filter(r=>r.financial_year===fy&&String(r.record_type||"").toUpperCase()==="INPUT").map(r=>r.month))].sort();
+  const months=[...new Set(inputRows.filter(r=>r.financial_year===fy&&String(r.record_type||"").toUpperCase()==="INPUT"&&monthWithinFYToDate(r.month,fy)).map(r=>r.month))].sort();
   const target=document.querySelector("#salary-rows");
   if(!months.length){document.querySelector("#annual-gross").textContent="—";document.querySelector("#annual-deductions").textContent="—";document.querySelector("#annual-net").textContent="—";target.innerHTML='<tr><td colspan="13" class="empty">No INPUT records found for FY '+escapeHTML(fy)+'.</td></tr>';document.querySelector("#salary-data-status").textContent='No input records are available for FY '+fy+'.';return;}
   const calculated=months.map(m=>calculateInputMonth(inputRows,config,fy,m));
@@ -201,7 +201,7 @@ function renderInputSalary(inputRows, config, fy){
 function renderSalary(earnings, deductions, summary, fy) {
   const salaryRows=document.querySelector("#salary-rows");
   const summaries=summary.filter(r=>r.financial_year===fy);
-  const months=[...new Set(summaries.map(r=>r.month))].sort();
+  const months=[...new Set(summaries.map(r=>r.month).filter(m=>monthWithinFYToDate(m,fy)))].sort();
   if (!months.length) {
     document.querySelector("#annual-gross").textContent="—";
     document.querySelector("#annual-deductions").textContent="—";
@@ -271,12 +271,29 @@ function renderSalary(earnings, deductions, summary, fy) {
     `Loaded ${months.length} monthly payroll records from private R2 storage for FY ${fy}. Figures are source records; Basic Pay is shown after HPL deduction where applicable.`;
 }
 
-function getLeaseTaxableValue(fy, accommodationRows=[]) {
+function monthsElapsedInFY(fy, now=new Date()) {
+  const startYear=Number(String(fy).slice(0,4));
+  if(!Number.isFinite(startYear)) return 0;
+  const fyStart=new Date(startYear,3,1);
+  const nextFY=new Date(startYear+1,3,1);
+  if(now<fyStart) return 0;
+  if(now>=nextFY) return 12;
+  return Math.min(12,Math.max(0,(now.getFullYear()-startYear)*12+now.getMonth()-3+1));
+}
+function monthWithinFYToDate(month,fy,now=new Date()) {
+  if(!/^\\d{4}-\\d{2}$/.test(String(month||""))||String(month).slice(0,4)!==String(fy).slice(0,4)) return false;
+  const startYear=Number(String(fy).slice(0,4));
+  const offset=(Number(String(month).slice(0,4))-startYear)*12+Number(String(month).slice(5,7))-4;
+  return offset>=0&&offset<monthsElapsedInFY(fy,now);
+}
+function getLeaseTaxableValue(fy, accommodationRows=[], salaryData=null) {
   const startYear=Number(String(fy).slice(0,4));
   if(!Number.isFinite(startYear)||!accommodationRows.length) return 0;
+  const elapsed=monthsElapsedInFY(fy);
   let total=0;
-  for(let offset=0;offset<12;offset++){
+  for(let offset=0;offset<elapsed;offset++){
     const monthDate=new Date(startYear,3+offset,1);
+    const monthKey=monthDate.getFullYear()+"-"+String(monthDate.getMonth()+1).padStart(2,"0");
     const active=accommodationRows
       .map(row=>({row,date:parseDate(row.Effective_From)}))
       .filter(x=>x.date&&x.date<=monthDate)
@@ -284,23 +301,36 @@ function getLeaseTaxableValue(fy, accommodationRows=[]) {
       .at(-1)?.row;
     if(String(active?.Mode||"").trim().toUpperCase()!=="LEASE") continue;
     const rawRate=active.Lease_Monthly_Rent??active.lease_monthly_rent??active.lease_rate??active.monthly_rent;
-    const rate=rawRate==null||String(rawRate).trim()===""?17500:claimNumber(rawRate);
-    total+=rate;
+    const rent=rawRate==null||String(rawRate).trim()===""?17500:claimNumber(rawRate);
+    let hrr=0;
+    if(salaryData?.inputRows?.length&&salaryData?.config){
+      const model=calculateInputMonth(salaryData.inputRows,salaryData.config,fy,monthKey);
+      hrr=claimNumber(model.deductions.find(x=>x[0]==="HRR")?.[1]);
+    } else if(salaryData?.config){
+      const basicRow=(salaryData.earnings||[]).find(r=>r.financial_year===fy&&r.month===monthKey&&["Basic","Basic Pay","Basic Scale"].includes(String(r.component||"").trim()));
+      const rate=latestEffectiveRate(salaryData.config.deductions,"HRR",monthDate);
+      hrr=rate?claimNumber(basicRow?.amount)*rate.rate/100:0;
+    }
+    total+=rent-hrr;
   }
   return total;
 }
 function getReimbursementTaxableTotals(claimsData, fy) {
   if(!claimsData) return {medical:0,spectacles:0};
+  const withinDate=row=>{
+    const d=parseDate(row.reimbursement_date);
+    return d&&claimRecordFY(row)===fy&&monthWithinFYToDate(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),fy);
+  };
   const medical=(claimsData.medical||[])
-    .filter(row=>claimRecordFY(row)===fy&&String(row.reimbursement_date||"").trim())
+    .filter(row=>withinDate(row)&&String(row.reimbursement_date||"").trim())
     .reduce((sum,row)=>sum+claimNumber(row.reimbursed_amount),0);
   const spectacles=(claimsData.other||[])
-    .filter(row=>String(row.category||"").toLowerCase().includes("spectacle")&&claimRecordFY(row)===fy&&String(row.reimbursement_date||"").trim())
+    .filter(row=>String(row.category||"").toLowerCase().includes("spectacle")&&withinDate(row)&&String(row.reimbursement_date||"").trim())
     .reduce((sum,row)=>sum+claimNumber(row.reimbursed_amount),0);
   return {medical,spectacles};
 }
 function renderBenefitValues(rows, fy, claimTotals={}, reimbursementTotals={medical:0,spectacles:0}, leaseValue=0) {
-  const selected = rows.filter(r => r.financial_year === fy);
+  const elapsedMonths=monthsElapsedInFY(fy);\n  const selected = rows.filter(r => r.financial_year === fy);
   const groups = [
     { key: "Non-taxable section", title: "Non-taxable section", icon: "＋", cls: "green" },
     { key: "Taxable section", title: "Taxable section", icon: "§", cls: "amber" }
@@ -328,7 +358,7 @@ function renderBenefitValues(rows, fy, claimTotals={}, reimbursementTotals={medi
 }
 
 function getMonthlyClaimTotals(rows, fy) {
-  const selected=rows.filter(r=>r.financial_year===fy);
+  const selected=rows.filter(r=>r.financial_year===fy&&monthWithinFYToDate(r.month,fy));
   const byMonth=new Map(), totals={mobile:0,cmer:0};
   for(const row of selected){
     const month=row.month;
@@ -365,11 +395,11 @@ function renderClaimRegister(rows, fy) {
 function renderBenefits(data, fy) {
   const claimTotals=renderMonthlyClaims(data.monthly, fy);
   const reimbursementTotals=getReimbursementTaxableTotals(window.__claimsR2Data,fy);
-  const leaseValue=getLeaseTaxableValue(fy,window.__accommodationRows||[]);
+  const leaseValue=getLeaseTaxableValue(fy,window.__accommodationRows||[],window.__salaryR2Data||null);
   renderBenefitValues(data.values, fy, claimTotals, reimbursementTotals, leaseValue);
   const count = data.values.filter(r=>r.financial_year===fy).length +
     data.monthly.filter(r=>r.financial_year===fy).length;
-  document.querySelector("#benefits-status").textContent = `${count} benefit and monthly claim records · FY ${fy}`;
+  document.querySelector("#benefits-status").textContent = `${count} benefit and monthly claim records · FY ${fy} · ${monthsElapsedInFY(fy)} of 12 months`;
 }
 
 
@@ -452,7 +482,7 @@ async function loadClaimsData(){
   const status=document.querySelector("#claims-status");
   try{
     const [medical,other,eligibility,ppe,coupons,gifts]=await Promise.all([loadR2CSV("medical_claims"),loadR2CSV("other_claims"),loadR2CSV("claim_eligibility"),loadR2CSV("ppe_records"),loadR2CSV("gift_coupons"),loadR2CSV("non_cash_gifts")]);
-    window.__claimsR2Data={medical,other,eligibility,ppe,coupons,gifts};
+    window.__claimsR2Data={medical,other,eligibility,ppe,coupons,gifts};\n    if(window.__benefitsR2Data) renderBenefits(window.__benefitsR2Data,document.querySelector("#fy-select").value);
     if(window.__benefitsR2Data) renderBenefits(window.__benefitsR2Data,document.querySelector("#fy-select").value);
     const select=document.querySelector("#claims-fy-select");
     const years=[...new Set([...medical,...other].map(claimRecordFY).filter(y=>y!=="Pending").concat([...coupons,...gifts].map(r=>r.financial_year).filter(Boolean)))].sort().reverse();
