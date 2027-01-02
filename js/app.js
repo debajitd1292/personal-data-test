@@ -190,6 +190,9 @@ function renderInputSalary(inputRows, config, fy, arrearRows=[]){
   const arrearByMonth={};
   for(const r of arrears){const m=r.month;if(!arrearByMonth[m])arrearByMonth[m]={};arrearByMonth[m][normalizeComponent(r.component)]=r.amount;}
   const columns=months.flatMap(month=>[{type:"normal",month},...(arrearByMonth[month]? [{type:"arrear",month}]:[])]);
+  // Keep the table header aligned with the expanded normal/arrear body columns.
+  const headerRow=document.querySelector(".salary-matrix thead tr");
+  if(headerRow)headerRow.innerHTML='<th scope="col">Pay component</th>'+columns.map(col=>'<th scope="col">'+(col.type==="arrear"?"Arrear":escapeHTML(monthLabel(col.month).split(" ")[0]))+'</th>').join("");
   const findArrear=(month,names)=>{const obj=arrearByMonth[month]||{};for(const name of names){const key=normalizeComponent(name);if(Object.prototype.hasOwnProperty.call(obj,key))return Number(obj[key])||0;}return 0;};
   const aliases={"CA Allowance":["CA Allowance","CA"],"NE Allowance":["NE Allowance","NE"],"C.OFF Encashment":["C Off Encashment","C.OFF Encashment"],"Other Allowances":["Other Allowances","Other Allowance"],"EPF Arr Deductions":["EPF Arr Deductions","EPF Arr Deduction","EPF Arrear Deductions","EPF Arrear Deduction"]};
   const defs=[["Earnings","earnings"],["Deductions","deductions"]];
