@@ -914,11 +914,16 @@ async function init() {
       loadR2CSV("salary_records_2023_24"),
       loadR2CSV("salary_records_2024_25"),
       loadR2CSV("salary_records_2025_26"),
-      loadR2CSV("salary_records_2026_27"),
-      loadR2CSV("arrear_salary_records")
+      loadR2CSV("salary_records_2026_27")
     ]);
-    const arrearRecords = salaryFiles.pop();
     const salaryRecords = salaryFiles.flat();
+    // Arrear CSV is optional until the user uploads it to R2.
+    let arrearRecords=[];
+    try {
+      arrearRecords=await loadR2CSV("arrear_salary_records");
+    } catch(error) {
+      console.info("Arrear salary CSV is not available yet; continuing with normal payslips.",error.message);
+    }
     const inputRows=salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="INPUT");
     if(inputRows.length&&configErrors.length) throw new Error("Salary inputs loaded, but required rate configuration is unavailable: "+configErrors.join("; "));
     const earnings = salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="EARNING")
