@@ -181,48 +181,51 @@ function calculateInputMonth(inputRows, config, fy, month){
   const totalDeduction=deductions.reduce((n,x)=>n+x[1],0);
   return {month,basicScale,basic,hplCurrent,hplArrears,earnings,deductions,gross,totalDeduction,net:gross-totalDeduction,da,mode};
 }
-function renderInputSalary(inputRows, config, fy){
+function renderInputSalary(inputRows, config, fy, arrearRows=[]){
   const months=[...new Set(inputRows.filter(r=>r.financial_year===fy&&String(r.record_type||"").toUpperCase()==="INPUT"&&monthWithinFYToDate(r.month,fy)).map(r=>r.month))].sort();
   const target=document.querySelector("#salary-rows");
   if(!months.length){document.querySelector("#annual-gross").textContent="—";document.querySelector("#annual-deductions").textContent="—";document.querySelector("#annual-net").textContent="—";target.innerHTML='<tr><td colspan="13" class="empty">No INPUT records found for FY '+escapeHTML(fy)+'.</td></tr>';document.querySelector("#salary-data-status").textContent='No input records are available for FY '+fy+'.';return;}
   const calculated=months.map(m=>calculateInputMonth(inputRows,config,fy,m));
+  const arrears=arrearRows.filter(r=>r.financial_year===fy&&months.includes(r.month));
+  const arrearByMonth={};
+  for(const r of arrears){const m=r.month;if(!arrearByMonth[m])arrearByMonth[m]={};arrearByMonth[m][normalizeComponent(r.component)]=r.amount;}
+  const columns=months.flatMap(month=>[{type:"normal",month},...(arrearByMonth[month]? [{type:"arrear",month}]:[])]);
+  const findArrear=(month,names)=>{const obj=arrearByMonth[month]||{};for(const name of names){const key=normalizeComponent(name);if(Object.prototype.hasOwnProperty.call(obj,key))return Number(obj[key])||0;}return 0;};
+  const aliases={"CA Allowance":["CA Allowance","CA"],"NE Allowance":["NE Allowance","NE"],"C.OFF Encashment":["C Off Encashment","C.OFF Encashment"],"Other Allowances":["Other Allowances","Other Allowance"],"EPF Arr Deductions":["EPF Arr Deductions","EPF Arr Deduction","EPF Arrear Deductions","EPF Arrear Deduction"]};
   const defs=[["Earnings","earnings"],["Deductions","deductions"]];
-  const rowsFor=key=>{const names=[...new Set(calculated.flatMap(x=>x[key].map(y=>y[0])))];return names.map(name=>({name,values:calculated.map(x=>x[key].find(y=>y[0]===name)?.[1]??0)}));};
+  const rowsFor=key=>{const names=[...new Set(calculated.flatMap(x=>x[key].map(y=>y[0])))];return names.map(name=>({name,values:columns.map(col=>col.type==="normal"?(calculated.find(x=>x.month===col.month)?.[key].find(y=>y[0]===name)?.[1]??0):findArrear(col.month,aliases[name]||[name]))}));};
   const earnings=rowsFor("earnings"),deductions=rowsFor("deductions");
+  // Keep the arrear deduction component visible even if it is absent from normal monthly inputs.
+  if(!deductions.some(r=>r.name==="EPF Arr Deductions"))deductions.push({name:"EPF Arr Deductions",values:columns.map(col=>col.type==="arrear"?findArrear(col.month,aliases["EPF Arr Deductions"]):0)});
+  const remarkFor=(month,names,recordType="INPUT")=>{const wanted=names.map(normalizeComponent);const record=inputRows.find(row=>row.financial_year===fy&&row.month===month&&String(row.record_type||"").toUpperCase()===recordType&&wanted.includes(normalizeComponent(row.component)));return String(record?.remark||"").trim();};
+  const arrearRemark=(month,names)=>{const wanted=names.map(normalizeComponent);const record=arrears.find(row=>row.month===month&&wanted.includes(normalizeComponent(row.component)));return String(record?.remark||"").trim();};
   const rateFor=(component,month)=>{
-    const model=calculated.find(x=>x.month===month);
-    const basic=model?.basic||0,base=basic+(model?.da||0);
+    const model=calculated.find(x=>x.month===month),basic=model?.basic||0;
     const rateRows=component==="DA"?config.da:["CA Allowance","NE Allowance","HRA","Special Allowance (SE)"].includes(component)?config.allowances:config.deductions;
     const rateComponent=component==="CA Allowance"?"CA":component==="NE Allowance"?"NE":component==="Special Allowance (SE)"?"SE":component;
     const lookup=component==="DA"?latestDA(rateRows,new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1)):latestEffectiveRate(rateRows,rateComponent,new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1));
     if(!lookup&&component==="Special Allowance (SE)"&&month<="2022-03")return "4%";
-    if(!lookup)return "";
-    const rate=lookup.rate;
-    const applicableBase=component==="EPF"||component==="VPF"?base:basic;
-    return rate+"%";
+    return lookup?lookup.rate+"%":"";
   };
-  const remarkFor=(month,names)=>{
-    const wanted=names.map(normalizeComponent);
-    const record=inputRows.find(row=>row.financial_year===fy&&row.month===month&&String(row.record_type||"").toUpperCase()==="INPUT"&&wanted.includes(normalizeComponent(row.component)));
-    return String(record?.remark||"").trim();
-  };
-  const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row"><span class="salary-component-label">'+escapeHTML(r.name==="CA Allowance"?"CA":r.name)+'</span>'+((r.name!=="DA"&&["CA Allowance","NE Allowance","Special Allowance (SE)","EPF","VPF","HRA","HRR"].includes(r.name)&&rateFor(r.name,months[0]))?'<span class="salary-rate-hint">'+escapeHTML(rateFor(r.name,months[0]))+'</span>':"")+'</th>'+r.values.map((v,i)=>{
-    const aliases={"CA Allowance":["CA Allowance","CA"],"NE Allowance":["NE Allowance","NE"],"C.OFF Encashment":["C Off Encashment","C.OFF Encashment"],"Other Allowances":["Other Allowances","Other Allowance"]};
-    const remark=remarkFor(months[i],aliases[r.name]||[r.name]);
-    return '<td>'+(r.name==="DA"&&rateFor(r.name,months[i])?'<span class="salary-rate-hint salary-rate-cell">'+escapeHTML(rateFor(r.name,months[i]))+'</span>':"")+'<span>'+tableMoney(v)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';
-  }).join("")+'</tr>';
-  const group=label=>'<tr class="salary-group-row '+(label==="Earnings"?"salary-earnings-group":"salary-deductions-group")+'"><th scope="row">'+label+'</th><td colspan="12"></td></tr>';
-  const totals=[["Gross Pay","gross"],["Total Deduction","totalDeduction"],["Net Pay","net"]];
-  target.innerHTML='<tr class="salary-pay-scale-row"><th scope="row">Basic Scale</th>'+calculated.map(x=>{const remark=remarkFor(x.month,["Basic Scale"]);return '<td><span>'+tableMoney(x.basicScale)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>'+
+  const label=name=>name==="CA Allowance"?"CA":name;
+  const rowHTML=(r,cls)=>'<tr class="'+cls+'"><th scope="row"><span class="salary-component-label">'+escapeHTML(label(r.name))+'</span>'+((r.name!=="DA"&&["CA Allowance","NE Allowance","Special Allowance (SE)","EPF","VPF","HRA","HRR"].includes(r.name)&&rateFor(r.name,months[0]))?'<span class="salary-rate-hint">'+escapeHTML(rateFor(r.name,months[0]))+'</span>':"")+'</th>'+columns.map((col,i)=>{const remark=col.type==="arrear"?arrearRemark(col.month,aliases[r.name]||[r.name]):remarkFor(col.month,aliases[r.name]||[r.name]);return '<td>'+(col.type==="arrear"?"":(r.name==="DA"&&rateFor(r.name,col.month)?'<span class="salary-rate-hint salary-rate-cell">'+escapeHTML(rateFor(r.name,col.month))+'</span>':""))+'<span>'+tableMoney(r.values[i])+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>';
+  const group=label=>'<tr class="salary-group-row '+(label==="Earnings"?"salary-earnings-group":"salary-deductions-group")+'"><th scope="row">'+label+'</th><td colspan="'+columns.length+'"></td></tr>';
+  const specialRow=(labelText,key,names)=>'<tr class="salary-deduction-row"><th scope="row">'+labelText+'</th>'+columns.map(col=>{const x=col.type==="normal"?calculated.find(v=>v.month===col.month):null;const value=col.type==="normal"?(key==="basicScale"?x.basicScale:key==="hplCurrent"?x.hplCurrent:x.hplArrears):findArrear(col.month,names);const remark=col.type==="normal"?remarkFor(col.month,names):arrearRemark(col.month,names);return '<td><span>'+tableMoney(value)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>';
+  const arrearTotals=key=>months.reduce((sum,m)=>sum+findArrear(m,[key]),0);
+  const annualGross=calculated.reduce((n,x)=>n+x.gross,0)+arrearTotals("Gross Pay");
+  const annualDeduction=calculated.reduce((n,x)=>n+x.totalDeduction,0)+arrearTotals("Total Deduction");
+  const annualNet=calculated.reduce((n,x)=>n+x.net,0)+arrearTotals("Net Pay");
+  const totalRow=(labelText,key)=>'<tr class="salary-total-row"><th scope="row">'+labelText+'</th>'+columns.map(col=>{const x=col.type==="normal"?calculated.find(v=>v.month===col.month):null;const val=col.type==="normal"?x[key]:findArrear(col.month,[labelText]);return '<td>'+tableMoney(val)+'</td>';}).join("")+'</tr>';
+  target.innerHTML='<tr class="salary-pay-scale-row"><th scope="row">Basic Scale</th>'+columns.map(col=>'<td>'+tableMoney(col.type==="normal"?calculated.find(x=>x.month===col.month).basicScale:findArrear(col.month,["Basic Scale"]))+'</td>').join("")+'</tr>'+
     group("Earnings")+earnings.map(r=>rowHTML(r,"salary-earning-row")).join("")+
     group("Deductions")+deductions.map(r=>rowHTML(r,"salary-deduction-row")).join("")+
-    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Current</th>'+calculated.map(x=>{const remark=remarkFor(x.month,["HPL Deduction Current"]);return '<td><span>'+tableMoney(x.hplCurrent)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>'+
-    '<tr class="salary-deduction-row"><th scope="row">HPL Deduction Arrears</th>'+calculated.map(x=>{const remark=remarkFor(x.month,["HPL Deduction Arrears"]);return '<td><span>'+tableMoney(x.hplArrears)+'</span>'+(remark?'<span class="salary-cell-remark">'+escapeHTML(remark)+'</span>':"")+'</td>';}).join("")+'</tr>'+
-    totals.map(([label,key])=>'<tr class="salary-total-row"><th scope="row">'+label+'</th>'+calculated.map(x=>'<td>'+tableMoney(x[key])+'</td>').join("")+'</tr>').join("");
-  document.querySelector("#annual-gross").textContent=money(calculated.reduce((n,x)=>n+x.gross,0));
-  document.querySelector("#annual-deductions").textContent=money(calculated.reduce((n,x)=>n+x.totalDeduction,0));
-  document.querySelector("#annual-net").textContent=money(calculated.reduce((n,x)=>n+x.net,0));
-  document.querySelector("#salary-data-status").textContent='FY '+fy+' · '+months.length+' monthly records';
+    specialRow("HPL Deduction Current","hplCurrent",["HPL Deduction Current"])+
+    specialRow("HPL Deduction Arrears","hplArrears",["HPL Deduction Arrears","HPL Deduction Arrear"])+
+    totalRow("Gross Pay","gross")+totalRow("Total Deduction","totalDeduction")+totalRow("Net Pay","net");
+  document.querySelector("#annual-gross").textContent=money(annualGross);
+  document.querySelector("#annual-deductions").textContent=money(annualDeduction);
+  document.querySelector("#annual-net").textContent=money(annualNet);
+  document.querySelector("#salary-data-status").textContent='FY '+fy+' · '+months.length+' monthly records'+(arrears.length?' · '+new Set(arrears.map(r=>r.month)).size+' arrear month(s)':'');
   return calculated;
 }
 function renderSalary(earnings, deductions, summary, fy) {
@@ -911,8 +914,10 @@ async function init() {
       loadR2CSV("salary_records_2023_24"),
       loadR2CSV("salary_records_2024_25"),
       loadR2CSV("salary_records_2025_26"),
-      loadR2CSV("salary_records_2026_27")
+      loadR2CSV("salary_records_2026_27"),
+      loadR2CSV("arrear_salary_records")
     ]);
+    const arrearRecords = salaryFiles.pop();
     const salaryRecords = salaryFiles.flat();
     const inputRows=salaryRecords.filter(r=>String(r.record_type||"").trim().toUpperCase()==="INPUT");
     if(inputRows.length&&configErrors.length) throw new Error("Salary inputs loaded, but required rate configuration is unavailable: "+configErrors.join("; "));
@@ -931,7 +936,7 @@ async function init() {
     const config={da,allowances,deductions,fixed:fixedDeductions,accommodation:modeRows};
     window.__salaryR2Data={earnings,deductions:deductionsData,payroll,inputRows,config};
     const inputFYs=new Set(inputRows.map(r=>r.financial_year));
-    const renderSelectedSalary=fy=>inputFYs.has(fy)?renderInputSalary(inputRows,config,fy):renderSalary(earnings,deductionsData,payroll,fy);
+    const renderSelectedSalary=fy=>inputFYs.has(fy)?renderInputSalary(inputRows,config,fy,arrearRecords):renderSalary(earnings,deductionsData,payroll,fy);
     // CTC must use the latest completed/current month with an actual Basic Scale input,
     // never a future-dated placeholder row (for example, March 2027 in January).
     const validCTCMonths=[...new Map(inputRows
